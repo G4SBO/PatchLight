@@ -27,10 +27,10 @@ public static class DemoData
 
     private sealed class DemoNews : INewsSource
     {
-        public Task<IReadOnlyList<NewsArticle>> GetAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<NewsArticle>>(
+        public Task<IReadOnlyList<NewsArticle>> GetAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<NewsArticle>>((NewsArticle[])
         [
             new("Example News", "Windows Defender update KB2267602 reportedly slows down some games",
-                "https://github.com/G4SBO/PatchLight#demo", DateTimeOffset.Now.AddDays(-1), ["KB2267602"], true),
+                "https://github.com/G4SBO/PatchLight#demo", DateTimeOffset.Now.AddDays(-1), (string[])["KB2267602"], true),
         ]);
     }
 
@@ -43,7 +43,7 @@ public static class DemoData
     private sealed class DemoIssueSource : IIssueSource
     {
         public Task<IssueSnapshot> GetAsync(string windowsVersion, CancellationToken ct) =>
-            Task.FromResult(new IssueSnapshot(
+            Task.FromResult(new IssueSnapshot((KnownIssue[])
             [
                 Issue("1001", "Some PCs show a black screen after signing in",
                     "After installing this update, some PCs show a black screen for several minutes after sign-in.",
@@ -83,7 +83,7 @@ public static class DemoData
         }
 
         public Task<IReadOnlyList<InstalledUpdate>> GetHistoryAsync(int max, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<InstalledUpdate>>(
+            Task.FromResult<IReadOnlyList<InstalledUpdate>>((InstalledUpdate[])
             [
                 new("KB5126010", "2026-09 Cumulative Update Preview for Windows 11 (KB5126010) (26200.9600)",
                     Version.Parse("26200.9600"), DateTimeOffset.Now.AddDays(-14)),
