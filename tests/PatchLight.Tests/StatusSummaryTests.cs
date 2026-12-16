@@ -63,10 +63,37 @@ public class StatusSummaryTests
             StatusSummary.Detail(Result([Verdict(Light.Red, "KB1000001"), Verdict(Light.Red, "KB1000002")])));
     }
 
+    // When PatchLight is holding back a broken update, say so: that's the app doing its job.
     [Fact]
-    public void Detail_when_only_paused_updates_remain() =>
-        Assert.Equal("No known problems with the updates waiting on this PC.",
-            StatusSummary.Detail(Result([Verdict(Light.Red, hidden: true)])));
+    public void Says_protected_when_a_paused_update_has_known_problems()
+    {
+        var result = Result([Verdict(Light.Green, "KB1000001"), Verdict(Light.Red, "KB1000002", hidden: true)]);
+        Assert.Equal("Protected", StatusSummary.Headline(result));
+        Assert.Equal("1 update with known problems is paused until Microsoft fixes it.", StatusSummary.Detail(result));
+    }
+
+    [Fact]
+    public void Counts_every_paused_update_with_known_problems()
+    {
+        var result = Result([Verdict(Light.Red, "KB1000001", hidden: true), Verdict(Light.Red, "KB1000002", hidden: true)]);
+        Assert.Equal("Protected", StatusSummary.Headline(result));
+        Assert.Equal("2 updates with known problems are paused until Microsoft fixes them.", StatusSummary.Detail(result));
+    }
+
+    [Fact]
+    public void A_paused_update_without_problems_is_still_all_clear()
+    {
+        var result = Result([Verdict(Light.Green, "KB1000001", hidden: true)]);
+        Assert.Equal("All clear", StatusSummary.Headline(result));
+        Assert.Equal("No known problems with the updates waiting on this PC.", StatusSummary.Detail(result));
+    }
+
+    [Fact]
+    public void Problems_still_waiting_to_install_win_over_protected()
+    {
+        var result = Result([Verdict(Light.Red, "KB1000001"), Verdict(Light.Red, "KB1000002", hidden: true)]);
+        Assert.Equal("Don't install yet", StatusSummary.Headline(result));
+    }
 
     [Fact]
     public void Checked_text_for_fresh_and_saved_data()

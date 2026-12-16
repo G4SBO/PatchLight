@@ -29,7 +29,7 @@ public sealed class AppController(Func<Backend> createBackend, AppStateStore sta
     public string Headline => IsChecking && Result is null ? "Checking..."
         : Error is not null ? "Couldn't check"
         : Result is null ? "Checking..."
-        : StatusSummary.Headline(StatusSummary.Overall(Result));
+        : StatusSummary.Headline(Result);
 
     public string Detail => Error ?? (Result is null
         ? "Looking at Windows Update and Microsoft's known issues."

@@ -7,6 +7,16 @@ public static class StatusSummary
     public static Light Overall(CheckResult result) =>
         result.Verdicts.Where(v => !v.Update.IsHidden).Select(v => v.Light).DefaultIfEmpty(Light.Green).Max();
 
+    // Paused updates with known problems: PatchLight (or the person) is holding them back right now.
+    public static int ProtectedCount(CheckResult result) =>
+        result.Verdicts.Count(v => v.Update.IsHidden && v.Light == Light.Red);
+
+    public static string Headline(CheckResult result)
+    {
+        var overall = Overall(result);
+        return overall == Light.Green && ProtectedCount(result) > 0 ? "Protected" : Headline(overall);
+    }
+
     public static string Headline(Light light) => light switch
     {
         Light.Green => "All clear",
@@ -26,7 +36,12 @@ public static class StatusSummary
             Light.Red => $"{count} updates have known problems. Pause them until Microsoft fixes them.",
             Light.Yellow when count == 1 => "1 update has a known problem with a workaround or is brand new.",
             Light.Yellow => $"{count} updates have a known problem with a workaround or are brand new.",
-            _ => "No known problems with the updates waiting on this PC.",
+            _ => ProtectedCount(result) switch
+            {
+                0 => "No known problems with the updates waiting on this PC.",
+                1 => "1 update with known problems is paused until Microsoft fixes it.",
+                var paused => $"{paused} updates with known problems are paused until Microsoft fixes them.",
+            },
         };
     }
 
