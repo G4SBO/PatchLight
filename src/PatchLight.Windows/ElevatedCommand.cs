@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using PatchLight.Core;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.Windows;
 
@@ -33,7 +34,7 @@ public sealed class ElevatedActions(
     {
         var hold = await service.HoldAsync(kb, days, "Paused by you", ct);
         WindowsUpdateScan.Start();
-        return EnsureDailyCheck(hold, $"Paused {hold.Kb}");
+        return EnsureDailyCheck(hold, L("Paused {0}", hold.Kb));
     }
 
     public async Task<string?> UninstallAsync(string kb, int days, CancellationToken ct)
@@ -52,7 +53,7 @@ public sealed class ElevatedActions(
 
         await Task.Run(() => UpdateRemover.Remove(installed), ct);
         var hold = await service.PlanHoldAsync(installed.Kb!, days, issueIds, ct);
-        return EnsureDailyCheck(hold, $"Removed {hold.Kb}");
+        return EnsureDailyCheck(hold, L("Removed {0}", hold.Kb));
     }
 
     // A pause must always end, and a removed update must be paused when it comes back: both need the automatic check.
@@ -66,9 +67,8 @@ public sealed class ElevatedActions(
         catch (PatchLightException ex)
         {
             return hold.IsWaiting
-                ? $"{done}, but the automatic check couldn't be turned on, so Windows may install it again. {ex.Message}"
-                : $"{done}, but the automatic check that ends pauses couldn't be turned on. {ex.Message} " +
-                  $"Until then, resume {hold.Kb} yourself by {hold.ExpiresOn.ToLocalTime():MMM d}.";
+                ? L("{0}, but the automatic check couldn't be turned on, so Windows may install it again. {1}", done, ex.Message)
+                : L("{0}, but the automatic check that ends pauses couldn't be turned on. {1} Until then, resume {2} yourself by {3:MMM d}.", done, ex.Message, hold.Kb, hold.ExpiresOn.ToLocalTime());
         }
     }
 
@@ -90,7 +90,7 @@ public sealed class ElevatedActions(
 
     public async Task<string?> SetProtectionAsync(ProtectionChoice choice, CancellationToken ct)
     {
-        var store = protection ?? throw new PatchLightException("Something went wrong.");
+        var store = protection ?? throw new PatchLightException(L("Something went wrong."));
         var current = store.Load();
         var waitDays = new ProtectionSettings(WaitDays: choice.WaitDays).WaitDays;
 
@@ -112,7 +112,7 @@ public sealed class ElevatedActions(
         }
         catch (PatchLightException ex)
         {
-            return $"Saved, but the automatic check that does this couldn't be turned on. {ex.Message}";
+            return L("Saved, but the automatic check that does this couldn't be turned on. {0}", ex.Message);
         }
     }
 
@@ -200,7 +200,7 @@ public sealed record ElevatedCommand(string Verb, string? Kb, int Days, string R
         }
         catch (Exception)
         {
-            message = "Something went wrong.";
+            message = L("Something went wrong.");
         }
 
         await File.WriteAllTextAsync(ResultPath, message, CancellationToken.None);

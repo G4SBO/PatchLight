@@ -1,5 +1,6 @@
 using PatchLight.Core;
 using PatchLight.Windows;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.Windows;
 
@@ -26,13 +27,13 @@ public sealed class AppController(Func<Backend> createBackend, AppStateStore sta
     // Null while checking or when the check failed: the light shows gray.
     public Light? Light => IsChecking || Error is not null || Result is null ? null : StatusSummary.Overall(Result);
 
-    public string Headline => IsChecking && Result is null ? "Checking..."
-        : Error is not null ? "Couldn't check"
-        : Result is null ? "Checking..."
+    public string Headline => IsChecking && Result is null ? L("Checking...")
+        : Error is not null ? L("Couldn't check")
+        : Result is null ? L("Checking...")
         : StatusSummary.Headline(Result);
 
     public string Detail => Error ?? (Result is null
-        ? "Looking at Windows Update and Microsoft's known issues."
+        ? L("Looking at Windows Update and Microsoft's known issues.")
         : StatusSummary.Detail(Result));
 
     public string CheckedText => Result is null || Error is not null ? "" : StatusSummary.CheckedText(Result);
@@ -160,9 +161,11 @@ public sealed class AppController(Func<Backend> createBackend, AppStateStore sta
     public string DailyCheckLastRunText()
     {
         if (TryBackend()?.BackgroundLogPath is not { } path || BackgroundCheck.ReadLog(path) is not { } log) return "";
-        var when = $"Last ran {log.RanAt.ToLocalTime():MMM d, h:mm tt}";
-        if (log.Error is not null) return $"{when}: {log.Error}";
-        return log.Resumed.Count == 0 ? $"{when}." : $"{when} and resumed {string.Join(", ", log.Resumed)}.";
+        var ranAt = log.RanAt.ToLocalTime();
+        if (log.Error is not null) return L("Last ran {0:MMM d, h:mm tt}: {1}", ranAt, log.Error);
+        return log.Resumed.Count == 0
+            ? L("Last ran {0:MMM d, h:mm tt}.", ranAt)
+            : L("Last ran {0:MMM d, h:mm tt} and resumed {1}.", ranAt, string.Join(", ", log.Resumed));
     }
 
     public ProtectionSettings Protection => TryBackend()?.GetProtection() ?? new();
@@ -240,6 +243,6 @@ public sealed class AppController(Func<Backend> createBackend, AppStateStore sta
     {
         if (ex is PatchLightException) return ex.Message;
         ErrorLog.Write(ex);
-        return $"Something went wrong. Details were saved to {ErrorLog.Path}.";
+        return L("Something went wrong. Details were saved to {0}.", ErrorLog.Path);
     }
 }

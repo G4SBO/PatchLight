@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.Core;
 
@@ -34,7 +35,7 @@ public static partial class ReleaseHealthParser
         if (table is null && SaysNoKnownIssues(document)) return [];
         if (table is null)
             throw new ReleaseHealthFormatException(
-                "Couldn't find the known issues list on Microsoft's page. The page may have changed.");
+                L("Couldn't find the known issues list on Microsoft's page. The page may have changed."));
 
         var issues = new List<KnownIssue>();
         var rows = table.QuerySelectorAll("tbody tr");
@@ -82,7 +83,7 @@ public static partial class ReleaseHealthParser
         // A table full of rows we can't read means the page layout changed; don't pretend nothing is wrong.
         if (rows.Length > 0 && issues.Count == 0)
             throw new ReleaseHealthFormatException(
-                "Couldn't read the known issues list on Microsoft's page. The page may have changed.");
+                L("Couldn't read the known issues list on Microsoft's page. The page may have changed."));
         return issues;
     }
 

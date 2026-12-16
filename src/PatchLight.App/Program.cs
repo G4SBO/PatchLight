@@ -17,7 +17,14 @@ public static class Program
     public static int Main(string[] args)
     {
         // Headless modes: the daily task (as SYSTEM) and the "Run as administrator" helper.
-        if (args.Contains(DailyTask.Argument)) return RunBackgroundCheck();
+        // The hourly check (as SYSTEM) writes a log the app shows later, so it writes English; the app translates its
+        // own words around it. The elevated helper speaks the language the app passes with --lang.
+        if (args.Contains(DailyTask.Argument))
+        {
+            Text.UseEnglish();
+            return RunBackgroundCheck();
+        }
+        if (Array.IndexOf(args, "--lang") is var at and >= 0 && at + 1 < args.Length) Text.Use(args[at + 1]);
         if (args.Contains(UninstallArgument)) return RunUninstallCleanup();
         if (args.Contains(DailyTask.SetupArgument)) return RunSetupDailyCheck();
         if (ElevatedCommand.Parse(args) is { } command) return RunElevated(command);
@@ -132,14 +139,14 @@ public static class Program
         {
             DataFolder.Secure(SystemInfo.DataDirectory);
             actions = new ElevatedActions(PatchLightHost.CreateService(RequireSupportedWindows()),
-                Environment.ProcessPath ?? throw new PatchLightException("Couldn't find PatchLight's own program file."),
+                Environment.ProcessPath ?? throw new PatchLightException(Text.L("Couldn't find PatchLight's own program file.")),
                 PatchLightHost.CreateProtectionStore(), new WindowsUpdatePolicyValues(), SystemInfo.IsHomeEdition());
         }
         catch (Exception ex)
         {
             try
             {
-                File.WriteAllText(command.ResultPath, ex is PatchLightException ? ex.Message : "Something went wrong.");
+                File.WriteAllText(command.ResultPath, ex is PatchLightException ? ex.Message : Text.L("Something went wrong."));
             }
             catch (Exception)
             {

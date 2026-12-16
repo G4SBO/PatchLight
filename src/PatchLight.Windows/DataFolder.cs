@@ -4,6 +4,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using PatchLight.Core;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.Windows;
 
@@ -20,7 +21,7 @@ public static class DataFolder
     {
         var dir = Directory.CreateDirectory(path);
         if (dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
-            throw new PatchLightException($"{path} is a link to another folder, so PatchLight won't use it. Delete it and try again.");
+            throw new PatchLightException(L("{0} is a link to another folder, so PatchLight won't use it. Delete it and try again.", path));
 
         // Anything a normal user put here (links pointing elsewhere, or files they own and could
         // rewrite later) is removed rather than adopted. It is only cached pages and logs.

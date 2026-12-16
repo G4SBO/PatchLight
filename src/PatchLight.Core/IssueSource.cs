@@ -1,3 +1,5 @@
+using static PatchLight.Core.Text;
+
 namespace PatchLight.Core;
 
 public interface IIssueSource
@@ -39,8 +41,7 @@ public sealed class ReleaseHealthSource(HttpClient http, string cacheDir, TimePr
     {
         if (!File.Exists(cachePath))
             throw new PatchLightException(
-                "Couldn't reach Microsoft's known issues list, and there is no saved copy yet. " +
-                "Check your internet connection and try again.");
+                L("Couldn't reach Microsoft's known issues list, and there is no saved copy yet. Check your internet connection and try again."));
 
         var issues = ReleaseHealthParser.Parse(await File.ReadAllTextAsync(cachePath, ct), url);
         var savedAt = new DateTimeOffset(File.GetLastWriteTimeUtc(cachePath), TimeSpan.Zero);

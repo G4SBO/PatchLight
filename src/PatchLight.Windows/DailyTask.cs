@@ -5,6 +5,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using PatchLight.Core;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.Windows;
 
@@ -147,15 +148,14 @@ public static class DailyTask
     {
         if (!InstallLocation.IsAdminOnly(exePath))
             throw new PatchLightException(
-                "The daily check runs PatchLight with full system rights, so PatchLight must be in a folder only " +
-                @"administrators can change. Move the PatchLight folder to C:\Program Files and try again.");
+                L("The daily check runs PatchLight with full system rights, so PatchLight must be in a folder only administrators can change. Move the PatchLight folder to C:\\Program Files and try again."));
         var file = Path.Combine(Path.GetTempPath(), $"patchlight-task-{Guid.NewGuid():N}.xml");
         try
         {
             // schtasks wants the file in UTF-16, matching the XML declaration.
             File.WriteAllText(file, BuildXml(exePath), Encoding.Unicode);
             if (Schtasks("/Create", "/TN", Name, "/XML", file, "/F").ExitCode != 0)
-                throw new PatchLightException("Couldn't turn on the automatic check.");
+                throw new PatchLightException(L("Couldn't turn on the automatic check."));
             SaveCopy(exePath);
         }
         finally
@@ -167,7 +167,7 @@ public static class DailyTask
     public static void Unregister()
     {
         if (RegisteredExePath() is not null && Schtasks("/Delete", "/TN", Name, "/F").ExitCode != 0)
-            throw new PatchLightException("Couldn't turn off the automatic check.");
+            throw new PatchLightException(L("Couldn't turn off the automatic check."));
         try
         {
             File.Delete(SavedCopyPath);
@@ -198,7 +198,7 @@ public static class DailyTask
         };
         foreach (var arg in args) start.ArgumentList.Add(arg);
         using var process = Process.Start(start)
-            ?? throw new PatchLightException("Couldn't start the Windows Task Scheduler.");
+            ?? throw new PatchLightException(L("Couldn't start the Windows Task Scheduler."));
         var stdout = process.StandardOutput.ReadToEndAsync();
         _ = process.StandardError.ReadToEndAsync();
         process.WaitForExit();

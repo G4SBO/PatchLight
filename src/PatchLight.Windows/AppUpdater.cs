@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using PatchLight.Core;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.Windows;
 
@@ -56,7 +57,7 @@ public sealed class AppUpdater(HttpClient http, Version current, string download
             using (var response = await http.GetAsync(release.SetupUrl, HttpCompletionOption.ResponseHeadersRead, ct))
             {
                 if (!response.IsSuccessStatusCode)
-                    throw new PatchLightException("Couldn't download the update. Try again later.");
+                    throw new PatchLightException(L("Couldn't download the update. Try again later."));
                 await using var body = await response.Content.ReadAsStreamAsync(ct);
                 await body.CopyToAsync(download, ct);
             }
@@ -64,7 +65,7 @@ public sealed class AppUpdater(HttpClient http, Version current, string download
             file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             var hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(file, ct));
             if (hash != release.Sha256)
-                throw new PatchLightException("The downloaded update didn't match the one published on GitHub, so it wasn't installed.");
+                throw new PatchLightException(L("The downloaded update didn't match the one published on GitHub, so it wasn't installed."));
             return file;
         }
         catch

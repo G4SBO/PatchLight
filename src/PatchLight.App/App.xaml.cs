@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using PatchLight.Core;
 using PatchLight.Windows;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.App;
 
@@ -88,7 +89,7 @@ public partial class App : Application
         {
             window!.ShowAppUpdate(release, CanInstallUpdates());
             if (controller.MarkAppUpdateNotified(release.Version))
-                tray?.ShowNotification($"PatchLight {release.Version.ToString(3)} is available", "Open PatchLight to update.");
+                tray?.ShowNotification(L("PatchLight {0} is available", release.Version.ToString(3)), L("Open PatchLight to update."));
         }
         return check;
     }
@@ -112,12 +113,12 @@ public partial class App : Application
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
         {
-            return "Couldn't download the update. Check your internet connection and try again.";
+            return L("Couldn't download the update. Check your internet connection and try again.");
         }
 
         using (installer)
         {
-            if (!AppUpdater.StartInstaller(installer)) return "Update cancelled. PatchLight wasn't changed.";
+            if (!AppUpdater.StartInstaller(installer)) return L("Update cancelled. PatchLight wasn't changed.");
         }
         options.Instance.Dispose();
         Quit();
@@ -127,10 +128,10 @@ public partial class App : Application
     private void CreateTray()
     {
         var menu = new MenuFlyout();
-        menu.Items.Add(new MenuFlyoutItem { Text = "Open PatchLight", Command = new Command(() => window!.ShowAndFocus()) });
-        menu.Items.Add(new MenuFlyoutItem { Text = "Check now", Command = new Command(() => _ = controller.CheckAsync()) });
+        menu.Items.Add(new MenuFlyoutItem { Text = L("Open PatchLight"), Command = new Command(() => window!.ShowAndFocus()) });
+        menu.Items.Add(new MenuFlyoutItem { Text = L("Check now"), Command = new Command(() => _ = controller.CheckAsync()) });
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(new MenuFlyoutItem { Text = "Exit", Command = new Command(Quit) });
+        menu.Items.Add(new MenuFlyoutItem { Text = L("Exit"), Command = new Command(Quit) });
 
         tray = new TaskbarIcon
         {

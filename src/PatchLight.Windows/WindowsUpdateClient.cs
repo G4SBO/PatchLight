@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Microsoft.CSharp.RuntimeBinder;
 using System.Runtime.Versioning;
 using PatchLight.Core;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.Windows;
 
@@ -42,11 +43,11 @@ public sealed class WindowsUpdateClient : IUpdateClient
             }
             catch (COMException ex) when ((uint)ex.HResult is 0x80240044 or 0x80070005)
             {
-                throw new PatchLightException("Run PatchLight as administrator to pause or resume updates.");
+                throw new PatchLightException(L("Run PatchLight as administrator to pause or resume updates."));
             }
             return;
         }
-        throw new PatchLightException("That update is no longer offered by Windows Update.");
+        throw new PatchLightException(L("That update is no longer offered by Windows Update."));
     }, ct);
 
     public Task<IReadOnlyList<InstalledUpdate>> GetHistoryAsync(int max, CancellationToken ct) => Guard(() =>
@@ -153,7 +154,7 @@ public sealed class WindowsUpdateClient : IUpdateClient
         catch (Exception ex) when (ex is COMException or RuntimeBinderException)
         {
             throw new PatchLightException(
-                "Couldn't talk to Windows Update. Check your internet connection and that the Windows Update service is running.");
+                L("Couldn't talk to Windows Update. Check your internet connection and that the Windows Update service is running."));
         }
     }, ct);
 
@@ -162,7 +163,7 @@ public sealed class WindowsUpdateClient : IUpdateClient
     private static dynamic NewSearcher()
     {
         var type = Type.GetTypeFromProgID("Microsoft.Update.Session")
-            ?? throw new PatchLightException("Windows Update isn't available on this PC.");
+            ?? throw new PatchLightException(L("Windows Update isn't available on this PC."));
         dynamic session = Activator.CreateInstance(type)!;
         session.ClientApplicationID = "PatchLight";
         return session.CreateUpdateSearcher();

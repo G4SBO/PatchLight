@@ -1,3 +1,5 @@
+using static PatchLight.Core.Text;
+
 namespace PatchLight.Core;
 
 public sealed class PatchLightService(
@@ -148,7 +150,7 @@ public sealed class PatchLightService(
     {
         var kb = RequireKey(kbText);
         var update = (await updates.GetPendingAsync(ct)).FirstOrDefault(u => u.PauseKey == kb)
-            ?? throw new PatchLightException($"{kb} isn't waiting to be installed on this PC, so there is nothing to pause.");
+            ?? throw new PatchLightException(L("{0} isn't waiting to be installed on this PC, so there is nothing to pause.", kb));
 
         IReadOnlyList<string> issueIds;
         try
@@ -240,7 +242,7 @@ public sealed class PatchLightService(
             // Without a saved pause nothing would ever resume it, so put the update back.
             try { await updates.SetHiddenAsync(update.UpdateId, false, CancellationToken.None); }
             catch (Exception) { }
-            throw new PatchLightException("Couldn't save the pause, so the update was left as it was. Try again.");
+            throw new PatchLightException(L("Couldn't save the pause, so the update was left as it was. Try again."));
         }
         return hold;
     }
@@ -250,7 +252,7 @@ public sealed class PatchLightService(
         var kb = RequireKey(kbText);
         var all = holds.Load();
         var hold = all.FirstOrDefault(h => h.Kb == kb)
-            ?? throw new PatchLightException($"{kb} isn't paused by PatchLight.");
+            ?? throw new PatchLightException(L("{0} isn't paused by PatchLight.", kb));
 
         if ((await updates.GetPendingAsync(ct)).Any(u => u.UpdateId == hold.UpdateId))
             await updates.SetHiddenAsync(hold.UpdateId, false, ct);
@@ -263,7 +265,7 @@ public sealed class PatchLightService(
     {
         var kb = RequireKb(kbText);
         return (await updates.GetHistoryAsync(500, ct)).Where(u => u.Kb == kb).MaxBy(u => u.InstalledOn)
-            ?? throw new PatchLightException($"{kb} isn't installed on this PC.");
+            ?? throw new PatchLightException(L("{0} isn't installed on this PC.", kb));
     }
 
     public async Task<IReadOnlyList<HistoryItem>> HistoryAsync(int days, CancellationToken ct)
@@ -343,9 +345,9 @@ public sealed class PatchLightService(
     private static string RequireKey(string text) =>
         KbNumber.Normalize(text)
         ?? (System.Text.RegularExpressions.Regex.IsMatch(text.Trim(), @"^\d{2}[Hh]\d$") ? text.Trim().ToUpperInvariant() : null)
-        ?? throw new PatchLightException($"'{text}' isn't an update number. Use one like KB5127648, or a Windows version like 26H2.");
+        ?? throw new PatchLightException(L("'{0}' isn't an update number. Use one like KB5127648, or a Windows version like 26H2.", text));
 
     private static string RequireKb(string text) =>
         KbNumber.Normalize(text)
-        ?? throw new PatchLightException($"'{text}' isn't an update number. Use one like KB5127648.");
+        ?? throw new PatchLightException(L("'{0}' isn't an update number. Use one like KB5127648.", text));
 }

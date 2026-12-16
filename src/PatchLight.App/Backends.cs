@@ -1,5 +1,6 @@
 using PatchLight.Core;
 using PatchLight.Windows;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.App;
 
@@ -7,7 +8,7 @@ public static class Backends
 {
     public static Backend Real()
     {
-        var exe = Environment.ProcessPath ?? throw new PatchLightException("Couldn't find PatchLight's own program file.");
+        var exe = Environment.ProcessPath ?? throw new PatchLightException(L("Couldn't find PatchLight's own program file."));
         var autostart = Autostart.ForCurrentUser();
         return new Backend
         {

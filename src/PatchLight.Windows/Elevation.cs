@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using PatchLight.Core;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.Windows;
 
@@ -14,10 +15,13 @@ public static class Elevation
     // Returns a warning to show, or throws with a plain message.
     public static async Task<string?> RunSelfElevatedAsync(IReadOnlyList<string> args, CancellationToken ct)
     {
-        var exe = Environment.ProcessPath ?? throw new PatchLightException("Couldn't find PatchLight's own program file.");
+        var exe = Environment.ProcessPath ?? throw new PatchLightException(L("Couldn't find PatchLight's own program file."));
         var resultPath = Path.Combine(Path.GetTempPath(), $"patchlight-result-{Guid.NewGuid():N}.txt");
         var start = new ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" };
         foreach (var arg in args) start.ArgumentList.Add(arg);
+        // The elevated copy may run as another account, with another display language: pass ours along.
+        start.ArgumentList.Add("--lang");
+        start.ArgumentList.Add(Language);
         start.ArgumentList.Add("--result");
         start.ArgumentList.Add(resultPath);
 
@@ -30,9 +34,9 @@ public static class Elevation
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == UserCancelled)
             {
-                throw new PatchLightException("Windows asked for permission and it wasn't given, so nothing changed.");
+                throw new PatchLightException(L("Windows asked for permission and it wasn't given, so nothing changed."));
             }
-            if (process is null) throw new PatchLightException("Something went wrong.");
+            if (process is null) throw new PatchLightException(L("Something went wrong."));
 
             int exitCode;
             using (process)
@@ -51,12 +55,12 @@ public static class Elevation
     // Empty = done; "warning:..." = done, with something to tell the person; anything else = what went wrong.
     public static string? ReadResult(string? content, int exitCode)
     {
-        if (content is null) throw new PatchLightException("Something went wrong.");
+        if (content is null) throw new PatchLightException(L("Something went wrong."));
         var message = content.Trim();
         if (message.StartsWith(ElevatedCommand.WarningPrefix, StringComparison.Ordinal))
             return message[ElevatedCommand.WarningPrefix.Length..].Trim();
         if (message.Length > 0) throw new PatchLightException(message);
-        return exitCode == 0 ? null : throw new PatchLightException("Something went wrong.");
+        return exitCode == 0 ? null : throw new PatchLightException(L("Something went wrong."));
     }
 }
 

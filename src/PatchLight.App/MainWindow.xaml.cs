@@ -11,6 +11,7 @@ using PatchLight.Core;
 using PatchLight.Windows;
 using Windows.Graphics;
 using Windows.UI;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.App;
 
@@ -34,6 +35,10 @@ public sealed partial class MainWindow : Window
     {
         this.controller = controller;
         InitializeComponent();
+        CheckNowText.Text = L("Check now");
+        UpdatesPage.Text = L("Updates");
+        HistoryPage.Text = L("History");
+        SettingsPage.Text = L("Settings");
 
         // Mica is Windows 11 only; Windows 10 gets acrylic, which it supports, instead of a flat fallback.
         if (!Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
@@ -67,7 +72,7 @@ public sealed partial class MainWindow : Window
 
     private void Refresh()
     {
-        if (controller.IsDemo) TitleText.Text = "PatchLight — demo (made-up updates)";
+        if (controller.IsDemo) TitleText.Text = L("PatchLight — demo (made-up updates)");
 
         var light = controller.Light;
         RedLamp.Fill = Brush(light == Light.Red ? RedColor : OffColor);
@@ -89,7 +94,7 @@ public sealed partial class MainWindow : Window
     public void ShowAppUpdate(AppRelease release, bool canInstall)
     {
         var version = release.Version.ToString(3);
-        var button = new Button { Content = canInstall ? "Update now" : "Download", Style = Style("AccentButtonStyle") };
+        var button = new Button { Content = canInstall ? L("Update now") : L("Download"), Style = Style("AccentButtonStyle") };
         button.Click += async (_, _) =>
         {
             if (!canInstall || InstallAppUpdate is null)
@@ -98,20 +103,20 @@ public sealed partial class MainWindow : Window
                 return;
             }
             button.IsEnabled = false;
-            button.Content = "Downloading...";
+            button.Content = L("Downloading...");
             var error = await InstallAppUpdate(release);
             if (error is null) return; // PatchLight is closing so the installer can run.
-            button.Content = "Update now";
+            button.Content = L("Update now");
             button.IsEnabled = true;
             Show(InfoBarSeverity.Warning, error);
         };
 
-        UpdateBar.Title = $"PatchLight {version} is available";
+        UpdateBar.Title = L("PatchLight {0} is available", version);
         UpdateBar.Message = canInstall
-            ? "Windows asks for permission, then PatchLight closes, updates and opens again. Your settings stay."
-            : "This copy came from the zip, so download the new version from GitHub.";
+            ? L("Windows asks for permission, then PatchLight closes, updates and opens again. Your settings stay.")
+            : L("This copy came from the zip, so download the new version from GitHub.");
         UpdateBar.ActionButton = button;
-        UpdateBar.Content = new HyperlinkButton { Content = "What's new", NavigateUri = new Uri(release.PageUrl), Padding = new Thickness(0, 0, 0, 8) };
+        UpdateBar.Content = new HyperlinkButton { Content = L("What's new"), NavigateUri = new Uri(release.PageUrl), Padding = new Thickness(0, 0, 0, 8) };
         UpdateBar.IsOpen = true;
     }
 
@@ -134,7 +139,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         if (controller.Cards.Count == 0)
-            PageContent.Children.Add(Note("Nothing is waiting to install. You're up to date."));
+            PageContent.Children.Add(Note(L("Nothing is waiting to install. You're up to date.")));
         foreach (var note in StatusSummary.WaitingNotes(controller.Result)) PageContent.Children.Add(Note(note));
         foreach (var card in controller.Cards) PageContent.Children.Add(UpdateCardView(card));
     }
@@ -169,7 +174,7 @@ public sealed partial class MainWindow : Window
             line.Inlines.Add(new Run { Text = "• " + issue.Title + " " });
             line.Inlines.Add(new Run { Text = $"({StatusText(issue.Status)}) ", Foreground = Secondary() });
             var link = new Hyperlink { NavigateUri = new Uri(issue.Url) };
-            link.Inlines.Add(new Run { Text = "Read Microsoft's note" });
+            link.Inlines.Add(new Run { Text = L("Read Microsoft's note") });
             line.Inlines.Add(link);
             body.Children.Add(line);
         }
@@ -178,7 +183,7 @@ public sealed partial class MainWindow : Window
         {
             body.Children.Add(new TextBlock
             {
-                Text = "In the news (not confirmed by Microsoft yet):", Margin = new Thickness(0, 4, 0, 0),
+                Text = L("In the news (not confirmed by Microsoft yet):"), Margin = new Thickness(0, 4, 0, 0),
                 TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold,
             });
             foreach (var article in card.News.Take(3))
@@ -196,7 +201,7 @@ public sealed partial class MainWindow : Window
         {
             body.Children.Add(new TextBlock
             {
-                Text = "Not counted, because these usually only affect business PCs:", Foreground = Secondary(),
+                Text = L("Not counted, because these usually only affect business PCs:"), Foreground = Secondary(),
                 Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap,
             });
             foreach (var issue in card.SetAside) body.Children.Add(IssueLine(issue, Secondary()));
@@ -205,7 +210,7 @@ public sealed partial class MainWindow : Window
         if (card.FixCount > 0)
             body.Children.Add(new TextBlock
             {
-                Text = card.FixCount == 1 ? "Fixes 1 known problem." : $"Fixes {card.FixCount} known problems.",
+                Text = card.FixCount == 1 ? L("Fixes 1 known problem.") : L("Fixes {0} known problems.", card.FixCount),
                 Foreground = Brush(GreenColor),
             });
 
@@ -214,19 +219,18 @@ public sealed partial class MainWindow : Window
         {
             var pause = new Button
             {
-                Content = $"Pause for {controller.State.PauseDays} days",
+                Content = L("Pause for {0} days", controller.State.PauseDays),
                 Style = card.Light == Light.Red ? Style("AccentButtonStyle") : null,
             };
             pause.Click += async (_, _) => await RunCardAction(pause, () => controller.PauseAsync(card),
-                $"Paused {card.PauseKey}. The automatic check resumes it once Microsoft fixes it, and by " +
-                $"{DateTime.Now.AddDays(controller.State.PauseDays):MMM d} at the latest.");
+                L("Paused {0}. The automatic check resumes it once Microsoft fixes it, and by {1:MMM d} at the latest.", card.PauseKey, DateTime.Now.AddDays(controller.State.PauseDays)));
             actions.Children.Add(pause);
         }
         if (card.CanResume)
         {
-            var resume = new Button { Content = "Resume" };
+            var resume = new Button { Content = L("Resume") };
             resume.Click += async (_, _) => await RunCardAction(resume, () => controller.ResumeAsync(card),
-                $"Resumed {card.PauseKey}. Windows Update will install it.");
+                L("Resumed {0}. Windows Update will install it.", card.PauseKey));
             actions.Children.Add(resume);
         }
         if (actions.Children.Count > 0) body.Children.Add(actions);
@@ -249,14 +253,14 @@ public sealed partial class MainWindow : Window
     private async Task ShowHistoryAsync()
     {
         PageContent.Children.Clear();
-        PageContent.Children.Add(Note("Reading update history..."));
+        PageContent.Children.Add(Note(L("Reading update history...")));
         var (items, error) = await controller.HistoryAsync();
         if (Pages.SelectedItem != HistoryPage) return;
 
         PageContent.Children.Clear();
         PageContent.Children.Add(new TextBlock
         {
-            Text = "Updates installed in the last 60 days. If something broke, the likely cause is marked.",
+            Text = L("Updates installed in the last 60 days. If something broke, the likely cause is marked."),
             TextWrapping = TextWrapping.Wrap, Foreground = Secondary(),
         });
         if (error is not null)
@@ -264,20 +268,20 @@ public sealed partial class MainWindow : Window
             PageContent.Children.Add(Note(error));
             return;
         }
-        if (items.Count == 0) PageContent.Children.Add(Note("No Windows updates were installed in this period."));
+        if (items.Count == 0) PageContent.Children.Add(Note(L("No Windows updates were installed in this period.")));
 
         foreach (var item in items)
         {
             var body = new StackPanel { Spacing = 4 };
             body.Children.Add(new TextBlock
             {
-                Text = item.Update.InstalledOn.ToLocalTime().ToString("MMM d, yyyy"), Foreground = Secondary(),
+                Text = L("{0:MMM d, yyyy}", item.Update.InstalledOn.ToLocalTime()), Foreground = Secondary(),
                 Style = Style("CaptionTextBlockStyle"),
             });
             body.Children.Add(new TextBlock { Text = item.Update.Title, TextWrapping = TextWrapping.Wrap });
             if (item.Issues.Count == 0)
             {
-                body.Children.Add(new TextBlock { Text = "No known problems.", Foreground = Brush(GreenColor) });
+                body.Children.Add(new TextBlock { Text = L("No known problems."), Foreground = Brush(GreenColor) });
             }
             else
             {
@@ -285,14 +289,14 @@ public sealed partial class MainWindow : Window
                 var aside = item.Issues.Except(counted).ToList();
                 if (counted.Count > 0)
                 {
-                    body.Children.Add(new TextBlock { Text = "Likely cause of:", Foreground = Brush(RedColor), FontWeight = FontWeights.SemiBold });
+                    body.Children.Add(new TextBlock { Text = L("Likely cause of:"), Foreground = Brush(RedColor), FontWeight = FontWeights.SemiBold });
                     foreach (var issue in counted) body.Children.Add(IssueLine(issue, null));
                 }
                 if (aside.Count > 0)
                 {
                     body.Children.Add(new TextBlock
                     {
-                        Text = "Linked to problems that usually only affect business PCs:", Foreground = Secondary(),
+                        Text = L("Linked to problems that usually only affect business PCs:"), Foreground = Secondary(),
                         TextWrapping = TextWrapping.Wrap,
                     });
                     foreach (var issue in aside) body.Children.Add(IssueLine(issue, Secondary()));
@@ -301,12 +305,12 @@ public sealed partial class MainWindow : Window
                 if (removed)
                     body.Children.Add(new TextBlock
                     {
-                        Text = "You removed this update. Restart your PC if you haven't yet.", Foreground = Secondary(),
+                        Text = L("You removed this update. Restart your PC if you haven't yet."), Foreground = Secondary(),
                         TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0),
                     });
                 else if (counted.Count > 0 && item.Update.Kb is { } kb)
                 {
-                    var remove = new Button { Content = "Uninstall this update", Margin = new Thickness(0, 6, 0, 0) };
+                    var remove = new Button { Content = L("Uninstall this update"), Margin = new Thickness(0, 6, 0, 0) };
                     remove.Click += async (_, _) => await UninstallAsync(remove, kb);
                     body.Children.Add(remove);
                 }
@@ -321,30 +325,28 @@ public sealed partial class MainWindow : Window
     {
         if (uninstalling)
         {
-            Show(InfoBarSeverity.Informational, "Another update is being removed. Wait for it to finish.");
+            Show(InfoBarSeverity.Informational, L("Another update is being removed. Wait for it to finish."));
             return;
         }
         var dialog = new ContentDialog
         {
             XamlRoot = Content.XamlRoot,
-            Title = $"Uninstall {kb}?",
+            Title = L("Uninstall {0}?", kb),
             Content = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap,
-                Text = "This also removes the security fixes that came with it, so only do it if this problem really affects you.\n\n" +
-                    $"When Windows offers {kb} again, PatchLight pauses it until Microsoft fixes the problem (up to " +
-                    $"{controller.State.PauseDays} days), then lets Windows install it. Windows might reinstall it before " +
-                    "PatchLight gets the chance, so open PatchLight after restarting.\n\n" +
-                    "Windows asks for permission, it can take a few minutes, and your PC needs to restart to finish.",
+                Text = L("This also removes the security fixes that came with it, so only do it if this problem really affects you.") + "\n\n" +
+                    L("When Windows offers {0} again, PatchLight pauses it until Microsoft fixes the problem (up to {1} days), then lets Windows install it. Windows might reinstall it before PatchLight gets the chance, so open PatchLight after restarting.", kb, controller.State.PauseDays) + "\n\n" +
+                    L("Windows asks for permission, it can take a few minutes, and your PC needs to restart to finish."),
             },
-            PrimaryButtonText = "Uninstall",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Uninstall"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
         button.IsEnabled = false;
-        button.Content = "Uninstalling...";
+        button.Content = L("Uninstalling...");
         uninstalling = true;
         ActionResult result;
         try
@@ -355,14 +357,14 @@ public sealed partial class MainWindow : Window
         {
             uninstalling = false;
         }
-        button.Content = "Uninstall this update";
+        button.Content = L("Uninstall this update");
         button.IsEnabled = !result.Succeeded;
         if (!result.Succeeded)
         {
             Show(InfoBarSeverity.Warning, result.Message!);
             return;
         }
-        var restart = new Button { Content = "Restart now" };
+        var restart = new Button { Content = L("Restart now") };
         restart.Click += (_, _) =>
         {
             try
@@ -372,11 +374,11 @@ public sealed partial class MainWindow : Window
             }
             catch (Exception)
             {
-                Show(InfoBarSeverity.Warning, "Couldn't restart. Restart from the Start menu.");
+                Show(InfoBarSeverity.Warning, L("Couldn't restart. Restart from the Start menu."));
             }
         };
         Show(result.Message is null ? InfoBarSeverity.Success : InfoBarSeverity.Warning,
-            result.Message ?? $"Removed {kb}. Restart your PC to finish. Save your work first.", restart);
+            result.Message ?? L("Removed {0}. Restart your PC to finish. Save your work first.", kb), restart);
     }
 
     private static TextBlock IssueLine(KnownIssue issue, Brush? color)
@@ -386,7 +388,7 @@ public sealed partial class MainWindow : Window
         if (color is not null) title.Foreground = color;
         line.Inlines.Add(title);
         var link = new Hyperlink { NavigateUri = new Uri(issue.Url) };
-        link.Inlines.Add(new Run { Text = "Read Microsoft's note" });
+        link.Inlines.Add(new Run { Text = L("Read Microsoft's note") });
         line.Inlines.Add(link);
         return line;
     }
@@ -399,17 +401,15 @@ public sealed partial class MainWindow : Window
         // Switching tabs while Task Scheduler is still answering must not let the old page touch the new one.
         var version = ++settingsVersion;
 
-        var startWithWindows = new ToggleSwitch { Header = "Start with Windows", IsOn = controller.StartWithWindows };
+        var startWithWindows = new ToggleSwitch { OnContent = L("On"), OffContent = L("Off"), Header = L("Start with Windows"), IsOn = controller.StartWithWindows };
         startWithWindows.Toggled += (_, _) => controller.StartWithWindows = startWithWindows.IsOn;
         PageContent.Children.Add(Card(Section(startWithWindows,
-            "PatchLight waits quietly in the tray, checks every hour and tells you when an update has known problems.")));
+            L("PatchLight waits quietly in the tray, checks every hour and tells you when an update has known problems."))));
 
-        var daily = new ToggleSwitch { Header = "Automatic check (every hour)", IsEnabled = false };
+        var daily = new ToggleSwitch { OnContent = L("On"), OffContent = L("Off"), Header = L("Automatic check (every hour)"), IsEnabled = false };
         var dailyText = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Secondary() };
         var dailyPanel = Section(daily,
-            "Every hour, even when PatchLight is closed, Windows runs a quick check that resumes paused updates " +
-            "Microsoft has fixed, ends pauses that ran out and applies your protection settings. Pausing an update " +
-            "turns it on. Turning it on or off here asks for administrator permission.");
+            L("Every hour, even when PatchLight is closed, Windows runs a quick check that resumes paused updates Microsoft has fixed, ends pauses that ran out and applies your protection settings. Pausing an update turns it on. Turning it on or off here asks for administrator permission."));
         dailyPanel.Children.Add(dailyText);
         PageContent.Children.Add(Card(dailyPanel));
 
@@ -424,23 +424,19 @@ public sealed partial class MainWindow : Window
         });
         PageContent.Children.Add(protectionCard);
 
-        var business = new ToggleSwitch { Header = "Count problems that usually only affect business PCs", IsOn = controller.CountBusinessIssues };
+        var business = new ToggleSwitch { OnContent = L("On"), OffContent = L("Off"), Header = L("Count problems that usually only affect business PCs"), IsOn = controller.CountBusinessIssues };
         business.Toggled += async (_, _) => await controller.SetCountBusinessIssuesAsync(business.IsOn);
         PageContent.Children.Add(Card(Section(business,
-            "Some of Microsoft's known problems only hit PCs run by a company: joined to a domain, virtual desktops, " +
-            "servers or IT-managed devices. On a home PC they're still listed but don't change the light. " +
-            "Turn this on if this PC belongs to a company or school.")));
+            L("Some of Microsoft's known problems only hit PCs run by a company: joined to a domain, virtual desktops, servers or IT-managed devices. On a home PC they're still listed but don't change the light. Turn this on if this PC belongs to a company or school."))));
 
-        var news = new ToggleSwitch { Header = "Check tech news for reported problems", IsOn = controller.State.CheckNews };
+        var news = new ToggleSwitch { OnContent = L("On"), OffContent = L("Off"), Header = L("Check tech news for reported problems"), IsOn = controller.State.CheckNews };
         news.Toggled += async (_, _) => await controller.SetCheckNewsAsync(news.IsOn);
         PageContent.Children.Add(Card(Section(news,
-            "Problems often show up on tech news sites (Neowin, Windows Latest) days before Microsoft lists them. " +
-            "PatchLight reads their public news feeds; a report can turn a safe update into \"wait\", never into \"problems\". " +
-            "Nothing about you or your PC is sent.")));
+            L("Problems often show up on tech news sites (Neowin, Windows Latest, BleepingComputer) days before Microsoft lists them. PatchLight reads their public news feeds; a report can turn a safe update into \"wait\", never into \"problems\". Nothing about you or your PC is sent."))));
 
         var days = new NumberBox
         {
-            Header = "Pause updates for (days)", Minimum = 1, Maximum = HoldPolicy.MaxDays, Value = controller.State.PauseDays,
+            Header = L("Pause updates for (days)"), Minimum = 1, Maximum = HoldPolicy.MaxDays, Value = controller.State.PauseDays,
             SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline, Width = 220, HorizontalAlignment = HorizontalAlignment.Left,
         };
         days.ValueChanged += (_, args) =>
@@ -448,27 +444,27 @@ public sealed partial class MainWindow : Window
             if (!double.IsNaN(args.NewValue)) controller.SetPauseDays((int)args.NewValue);
         };
         PageContent.Children.Add(Card(Section(days,
-            $"How long a pause lasts at most. PatchLight resumes it earlier if Microsoft fixes the problem. Up to {HoldPolicy.MaxDays} days, because security updates matter.")));
+            L("How long a pause lasts at most. PatchLight resumes it earlier if Microsoft fixes the problem. Up to {0} days, because security updates matter.", HoldPolicy.MaxDays))));
 
         var about = new StackPanel { Spacing = 4 };
         about.Children.Add(new TextBlock { Text = $"PatchLight {AppVersion()}", Style = Style("BodyStrongTextBlockStyle") });
         about.Children.Add(new TextBlock
         {
-            Text = "Free and open source. Data comes straight from Microsoft's public Windows release health pages. No account, no server, no tracking.",
+            Text = L("Free and open source. Data comes straight from Microsoft's public Windows release health pages. No account, no server, no tracking."),
             TextWrapping = TextWrapping.Wrap, Foreground = Secondary(),
         });
-        about.Children.Add(new HyperlinkButton { Content = "Made by G4SBO", NavigateUri = new Uri(PatchLightHost.AuthorUrl), Padding = new Thickness(0) });
-        about.Children.Add(new HyperlinkButton { Content = "Project page on GitHub", NavigateUri = new Uri(PatchLightHost.ProjectUrl), Padding = new Thickness(0) });
+        about.Children.Add(new HyperlinkButton { Content = L("Made by G4SBO"), NavigateUri = new Uri(PatchLightHost.AuthorUrl), Padding = new Thickness(0) });
+        about.Children.Add(new HyperlinkButton { Content = L("Project page on GitHub"), NavigateUri = new Uri(PatchLightHost.ProjectUrl), Padding = new Thickness(0) });
         if (CheckForAppUpdate is { } checkForUpdate)
         {
-            var check = new Button { Content = "Check for updates", Margin = new Thickness(0, 8, 0, 0) };
+            var check = new Button { Content = L("Check for updates"), Margin = new Thickness(0, 8, 0, 0) };
             check.Click += async (_, _) =>
             {
                 check.IsEnabled = false;
                 var result = await checkForUpdate();
                 check.IsEnabled = true;
-                if (!result.Reached) Show(InfoBarSeverity.Warning, "Couldn't reach GitHub to check. Try again later.");
-                else if (result.Newer is null) Show(InfoBarSeverity.Success, $"You have the latest version ({AppVersion()}).");
+                if (!result.Reached) Show(InfoBarSeverity.Warning, L("Couldn't reach GitHub to check. Try again later."));
+                else if (result.Newer is null) Show(InfoBarSeverity.Success, L("You have the latest version ({0}).", AppVersion()));
             };
             about.Children.Add(check);
         }
@@ -506,26 +502,23 @@ public sealed partial class MainWindow : Window
     {
         var settings = controller.Protection;
         var panel = new StackPanel { Spacing = 6 };
-        panel.Children.Add(new TextBlock { Text = "Protection", Style = Style("BodyStrongTextBlockStyle") });
+        panel.Children.Add(new TextBlock { Text = L("Protection"), Style = Style("BodyStrongTextBlockStyle") });
         panel.Children.Add(new TextBlock
         {
-            Text = "Once Windows has an update ready for your next restart, it installs it no matter how you shut down. " +
-                "These act before that happens. Changing them asks for administrator permission and turns on the automatic check.",
+            Text = L("Once Windows has an update ready for your next restart, it installs it no matter how you shut down. These act before that happens. Changing them asks for administrator permission and turns on the automatic check."),
             TextWrapping = TextWrapping.Wrap, Foreground = Secondary(),
         });
 
-        var autoPause = new ToggleSwitch { Header = "Pause red updates automatically", IsOn = settings.AutoPauseRed };
+        var autoPause = new ToggleSwitch { OnContent = L("On"), OffContent = L("Off"), Header = L("Pause red updates automatically"), IsOn = settings.AutoPauseRed };
         panel.Children.Add(autoPause);
         panel.Children.Add(new TextBlock
         {
-            Text = "The hourly check pauses updates with confirmed problems, for as long as your pause length. They resume " +
-                "when Microsoft fixes them. Updates in yellow and news reports are never paused on their own, and an update " +
-                "you resume yourself stays resumed unless a new problem shows up.",
+            Text = L("The hourly check pauses updates with confirmed problems, for as long as your pause length. They resume when Microsoft fixes them. Updates in yellow and news reports are never paused on their own, and an update you resume yourself stays resumed unless a new problem shows up."),
             TextWrapping = TextWrapping.Wrap, Foreground = Secondary(),
         });
 
-        var wait = new ComboBox { Header = "Wait before installing new updates", Width = 220, Margin = new Thickness(0, 8, 0, 0) };
-        foreach (var days in WaitChoices) wait.Items.Add(days == 0 ? "Off" : $"{days} days");
+        var wait = new ComboBox { Header = L("Wait before installing new updates"), Width = 220, Margin = new Thickness(0, 8, 0, 0) };
+        foreach (var days in WaitChoices) wait.Items.Add(days == 0 ? L("Off") : L("{0} days", days));
         wait.SelectedIndex = Math.Max(0, Array.IndexOf(WaitChoices, settings.WaitDays));
         panel.Children.Add(wait);
         var waitText = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Secondary() };
@@ -535,17 +528,14 @@ public sealed partial class MainWindow : Window
         if (managed)
         {
             wait.IsEnabled = false;
-            waitText.Text = "Managed by your organization on this PC, so PatchLight leaves it alone.";
+            waitText.Text = L("Managed by your organization on this PC, so PatchLight leaves it alone.");
         }
         else
         {
-            waitText.Text = "New monthly Windows updates almost never have known problems on their first day; they show up " +
-                "days later. Waiting gives them time to appear. Security updates still arrive, just later. " +
+            waitText.Text = L("New monthly Windows updates almost never have known problems on their first day; they show up days later. Waiting gives them time to appear. Security updates still arrive, just later.") + " " +
                 (controller.IsHomeEdition
-                    ? "On Windows Home, PatchLight pauses new updates until they're old enough. This works best when the PC " +
-                      "is on and online, because Windows might get an update ready first."
-                    : "PatchLight uses Windows' own setting for this, so Windows Update will say some settings are managed " +
-                      "by your organization. That's PatchLight.");
+                    ? L("On Windows Home, PatchLight pauses new updates until they're old enough. This works best when the PC is on and online, because Windows might get an update ready first.")
+                    : L("PatchLight uses Windows' own setting for this, so Windows Update will say some settings are managed by your organization. That's PatchLight."));
         }
 
         var applying = false;
@@ -576,10 +566,10 @@ public sealed partial class MainWindow : Window
         var lastRun = controller.DailyCheckLastRunText();
         return state switch
         {
-            DailyCheckState.Moved => "PatchLight was moved to another folder, so the automatic check can't find it. Turn it on again.",
-            DailyCheckState.Outdated => "Set up by an older PatchLight, so it only runs once a day. Turn it off and on again to check every hour.",
-            DailyCheckState.On => lastRun.Length > 0 ? lastRun : "On. It hasn't run yet.",
-            _ => "Off. Paused updates then stay paused until you press Resume.",
+            DailyCheckState.Moved => L("PatchLight was moved to another folder, so the automatic check can't find it. Turn it on again."),
+            DailyCheckState.Outdated => L("Set up by an older PatchLight, so it only runs once a day. Turn it off and on again to check every hour."),
+            DailyCheckState.On => lastRun.Length > 0 ? lastRun : L("On. It hasn't run yet."),
+            _ => L("Off. Paused updates then stay paused until you press Resume."),
         };
     }
 
@@ -629,11 +619,11 @@ public sealed partial class MainWindow : Window
 
     private static string StatusText(IssueStatus status) => status switch
     {
-        IssueStatus.Confirmed => "confirmed",
-        IssueStatus.Investigating => "being looked into",
-        IssueStatus.Mitigated => "has a workaround",
-        IssueStatus.Resolved => "fixed",
-        _ => "status unknown",
+        IssueStatus.Confirmed => L("confirmed"),
+        IssueStatus.Investigating => L("being looked into"),
+        IssueStatus.Mitigated => L("has a workaround"),
+        IssueStatus.Resolved => L("fixed"),
+        _ => L("status unknown"),
     };
 
     private static string AppVersion() =>

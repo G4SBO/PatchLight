@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 using PatchLight.Core;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.Windows;
 
@@ -37,23 +38,22 @@ public static partial class UpdateRemover
     // Needs administrator rights. Windows finishes removing the update at the next restart.
     public static void Remove(InstalledUpdate update)
     {
-        var kb = update.Kb ?? throw new PatchLightException("This update has no KB number, so PatchLight can't remove it.");
+        var kb = update.Kb ?? throw new PatchLightException(L("This update has no KB number, so PatchLight can't remove it."));
         int code;
         if (MethodFor(update) == RemovalMethod.Dism)
         {
             var (listCode, list) = Run("dism.exe", "/online", "/get-packages", "/english");
-            if (listCode != 0) throw new PatchLightException($"Windows couldn't list its installed updates (error {ErrorCode(listCode)}).");
+            if (listCode != 0) throw new PatchLightException(L("Windows couldn't list its installed updates (error {0}).", ErrorCode(listCode)));
             var package = FindRollupPackage(list, update.Build!) ?? throw new PatchLightException(
-                $"Windows can't remove {kb} anymore because a newer update replaced it. " +
-                "To go back further, use Settings > System > Recovery.");
+                L("Windows can't remove {0} anymore because a newer update replaced it. To go back further, use Settings > System > Recovery.", kb));
             code = Run("dism.exe", "/online", "/remove-package", $"/packagename:{package}", "/quiet", "/norestart").ExitCode;
         }
         else
         {
             code = Run("wusa.exe", "/uninstall", $"/kb:{kb[2..]}", "/quiet", "/norestart").ExitCode;
-            if (code == NotInstalled) throw new PatchLightException($"{kb} isn't installed on this PC.");
+            if (code == NotInstalled) throw new PatchLightException(L("{0} isn't installed on this PC.", kb));
         }
-        if (!Succeeded(code)) throw new PatchLightException($"Windows couldn't remove {kb} (error {ErrorCode(code)}).");
+        if (!Succeeded(code)) throw new PatchLightException(L("Windows couldn't remove {0} (error {1}).", kb, ErrorCode(code)));
     }
 
     private static (int ExitCode, string Output) Run(string exe, params string[] args)
@@ -66,7 +66,7 @@ public static partial class UpdateRemover
             RedirectStandardError = true,
         };
         foreach (var arg in args) start.ArgumentList.Add(arg);
-        using var process = Process.Start(start) ?? throw new PatchLightException($"Couldn't start {exe}.");
+        using var process = Process.Start(start) ?? throw new PatchLightException(L("Couldn't start {0}.", exe));
         var output = process.StandardOutput.ReadToEndAsync();
         _ = process.StandardError.ReadToEndAsync();
         process.WaitForExit();

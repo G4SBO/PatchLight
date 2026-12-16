@@ -1,3 +1,5 @@
+using static PatchLight.Core.Text;
+
 namespace PatchLight.Core;
 
 public sealed record Alert(string Title, string Body);
@@ -14,21 +16,21 @@ public static class AlertPlanner
         if (newProblems.Count == 1)
         {
             var v = newProblems[0];
-            alerts.Add(new Alert($"Don't install {v.Update.Kb ?? v.Update.Title} yet",
-                $"{v.Reason.TrimEnd('.')}. Open PatchLight to pause it."));
+            alerts.Add(new Alert(L("Don't install {0} yet", v.Update.Kb ?? v.Update.Title),
+                L("{0}. Open PatchLight to pause it.", v.Reason.TrimEnd('.', '。'))));
         }
         else if (newProblems.Count > 1)
         {
-            alerts.Add(new Alert($"{newProblems.Count} updates have known problems",
-                "Open PatchLight to see them and pause them."));
+            alerts.Add(new Alert(L("{0} updates have known problems", newProblems.Count),
+                L("Open PatchLight to see them and pause them.")));
         }
 
         var fixedKbs = result.Released.Where(r => r.Reason == ReleaseReason.Fixed).Select(r => r.Hold.Kb).ToList();
         foreach (var kb in fixedKbs.Where(kb => !state.NotifiedFixed.Contains(kb)))
         {
-            alerts.Add(new Alert($"Microsoft fixed {kb}", result.ReleaseApplied
-                ? "PatchLight resumed it. Windows Update will install it."
-                : "Open PatchLight and press Resume. If the automatic check is on, it does this for you."));
+            alerts.Add(new Alert(L("Microsoft fixed {0}", kb), result.ReleaseApplied
+                ? L("PatchLight resumed it. Windows Update will install it.")
+                : L("Open PatchLight and press Resume. If the automatic check is on, it does this for you.")));
         }
 
         // Remember only what is true now, so a problem that goes away and comes back alerts again.
@@ -53,17 +55,17 @@ public static class AlertPlanner
 
         var alerts = new List<Alert>();
         if (paused.Count == 1)
-            alerts.Add(new Alert($"PatchLight paused {paused[0]} automatically",
-                "It has known problems or is too new. PatchLight resumes it once it's safe."));
+            alerts.Add(new Alert(L("PatchLight paused {0} automatically", paused[0]),
+                L("It has known problems or is too new. PatchLight resumes it once it's safe.")));
         else if (paused.Count > 1)
-            alerts.Add(new Alert($"PatchLight paused {paused.Count} updates automatically",
-                "They have known problems or are too new. PatchLight resumes them once they're safe."));
+            alerts.Add(new Alert(L("PatchLight paused {0} updates automatically", paused.Count),
+                L("They have known problems or are too new. PatchLight resumes them once they're safe.")));
 
         if (resumed.Count == 1)
-            alerts.Add(new Alert($"PatchLight resumed {resumed[0]}", "Microsoft fixed it or the pause ended. Windows Update will install it."));
+            alerts.Add(new Alert(L("PatchLight resumed {0}", resumed[0]), L("Microsoft fixed it or the pause ended. Windows Update will install it.")));
         else if (resumed.Count > 1)
-            alerts.Add(new Alert($"PatchLight resumed {resumed.Count} updates",
-                "Microsoft fixed them or their pauses ended. Windows Update will install them."));
+            alerts.Add(new Alert(L("PatchLight resumed {0} updates", resumed.Count),
+                L("Microsoft fixed them or their pauses ended. Windows Update will install them.")));
 
         return (alerts, state with { SeenBackgroundRun = ranAt });
     }

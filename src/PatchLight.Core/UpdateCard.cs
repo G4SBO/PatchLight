@@ -1,3 +1,5 @@
+using static PatchLight.Core.Text;
+
 namespace PatchLight.Core;
 
 // One row in the app's update list, with everything the UI needs already decided.
@@ -34,9 +36,9 @@ public sealed record UpdateCard(
 
     public static string BadgeText(Light light) => light switch
     {
-        Light.Green => "Safe",
-        Light.Yellow => "Wait",
-        _ => "Problems",
+        Light.Green => L("Safe"),
+        Light.Yellow => L("Wait"),
+        _ => L("Problems"),
     };
 
     private static UpdateCard From(UpdateVerdict verdict, (Hold Hold, bool Ended) match)
@@ -44,9 +46,9 @@ public sealed record UpdateCard(
         var update = verdict.Update;
         var hold = match.Hold;
         var pausedText = !update.IsHidden ? null
-            : hold is null ? "Hidden in Windows Update"
-            : match.Ended ? "Pause ended, press Resume"
-            : $"Paused until {hold.ExpiresOn.ToLocalTime():MMM d}";
+            : hold is null ? L("Hidden in Windows Update")
+            : match.Ended ? L("Pause ended, press Resume")
+            : L("Paused until {0:MMM d}", hold.ExpiresOn.ToLocalTime());
         return new UpdateCard(
             update.UpdateId,
             update.Kb,

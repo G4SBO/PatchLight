@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using Microsoft.Win32;
 using PatchLight.Core;
+using static PatchLight.Core.Text;
 
 namespace PatchLight.Windows;
 
@@ -29,7 +30,7 @@ public static class DeferPolicy
         {
             if (days == 0) return false;
             throw new PatchLightException(
-                "Windows update waiting is managed by your organization on this PC, so PatchLight leaves it alone.");
+                L("Windows update waiting is managed by your organization on this PC, so PatchLight leaves it alone."));
         }
         if (days == 0)
         {

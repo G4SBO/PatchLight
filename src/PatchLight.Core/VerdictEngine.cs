@@ -1,3 +1,5 @@
+using static PatchLight.Core.Text;
+
 namespace PatchLight.Core;
 
 public static class VerdictEngine
@@ -18,10 +20,10 @@ public static class VerdictEngine
 
         var serious = affecting.Where(i => i.Status is IssueStatus.Confirmed or IssueStatus.Investigating).ToList();
         if (serious.Count > 0)
-            return new(update, Light.Red, Describe("Known problem", serious, affecting.Count), affecting, fixes, setAside);
+            return new(update, Light.Red, Describe(L("Known problem"), serious, affecting.Count), affecting, fixes, setAside);
 
         if (affecting.Count > 0)
-            return new(update, Light.Yellow, Describe("Known problem with a workaround", affecting, affecting.Count),
+            return new(update, Light.Yellow, Describe(L("Known problem with a workaround"), affecting, affecting.Count),
                 affecting, fixes, setAside);
 
         if (update.IsOsUpdate && update.Released is { } released)
@@ -29,16 +31,18 @@ public static class VerdictEngine
             var age = today.DayNumber - released.DayNumber;
             if (age < NewUpdateWaitDays)
             {
-                var when = age <= 0 ? "Released today." : age == 1 ? "Released 1 day ago." : $"Released {age} days ago.";
-                return new(update, Light.Yellow, $"{when} Wait a few days in case problems show up.", affecting, fixes, setAside);
+                var reason = age <= 0 ? L("Released today. Wait a few days in case problems show up.")
+                    : age == 1 ? L("Released 1 day ago. Wait a few days in case problems show up.")
+                    : L("Released {0} days ago. Wait a few days in case problems show up.", age);
+                return new(update, Light.Yellow, reason, affecting, fixes, setAside);
             }
         }
 
         var safe = setAside.Count switch
         {
-            0 => "No known problems.",
-            1 => "No known problems for home PCs. 1 problem usually only affects business PCs.",
-            _ => $"No known problems for home PCs. {setAside.Count} problems usually only affect business PCs.",
+            0 => L("No known problems."),
+            1 => L("No known problems for home PCs. 1 problem usually only affects business PCs."),
+            _ => L("No known problems for home PCs. {0} problems usually only affect business PCs.", setAside.Count),
         };
         return new(update, Light.Green, safe, affecting, fixes, setAside);
     }
@@ -48,11 +52,12 @@ public static class VerdictEngine
     {
         if (reports.Count == 0) return verdict;
         if (verdict.Light != Light.Green) return verdict with { News = reports };
-        var more = reports.Count > 1 ? $" (+{reports.Count - 1} more)" : "";
-        return verdict with
+                return verdict with
         {
             Light = Light.Yellow,
-            Reason = $"Problems reported in the news, not confirmed by Microsoft yet: {reports[0].Title}{more}",
+            Reason = reports.Count > 1
+                ? L("Problems reported in the news, not confirmed by Microsoft yet: {0} (+{1} more)", reports[0].Title, reports.Count - 1)
+                : L("Problems reported in the news, not confirmed by Microsoft yet: {0}", reports[0].Title),
             News = reports,
         };
     }
@@ -60,23 +65,23 @@ public static class VerdictEngine
     // An upgrade brings the newest build of that version, so every open problem on its page applies.
     public static UpdateVerdict JudgeUpgrade(PendingUpdate update, IReadOnlyList<KnownIssue> issues, bool countBusinessIssues)
     {
-        var name = $"Windows 11, version {update.TargetVersion}";
+        var name = L("Windows 11, version {0}", update.TargetVersion);
         var open = issues.Where(i => i.Status != IssueStatus.Resolved).ToList();
         var setAside = countBusinessIssues ? [] : open.Where(i => i.LikelyBusinessOnly).ToList();
         var affecting = open.Except(setAside).ToList();
 
         var serious = affecting.Where(i => i.Status is IssueStatus.Confirmed or IssueStatus.Investigating).ToList();
         if (serious.Count > 0)
-            return new(update, Light.Red, Describe($"{name} has a known problem", serious, affecting.Count), affecting, [], setAside);
+            return new(update, Light.Red, Describe(L("{0} has a known problem", name), serious, affecting.Count), affecting, [], setAside);
         if (affecting.Count > 0)
-            return new(update, Light.Yellow, Describe($"{name} has a known problem with a workaround", affecting, affecting.Count),
+            return new(update, Light.Yellow, Describe(L("{0} has a known problem with a workaround", name), affecting, affecting.Count),
                 affecting, [], setAside);
-        return new(update, Light.Green, $"No known problems in {name}.", affecting, [], setAside);
+        return new(update, Light.Green, L("No known problems in {0}.", name), affecting, [], setAside);
     }
 
     public static UpdateVerdict UpgradeUnknown(PendingUpdate update) =>
         new(update, Light.Yellow,
-            $"Couldn't read Microsoft's known problems for Windows 11, version {update.TargetVersion}. Wait before upgrading.", [], []);
+            L("Couldn't read Microsoft's known problems for Windows 11, version {0}. Wait before upgrading.", update.TargetVersion), [], []);
 
     // Cumulative OS updates carry every change from earlier builds on the same line,
     // so an open issue from build 26200.9550 also affects 26200.9711.
@@ -90,5 +95,5 @@ public static class VerdictEngine
     }
 
     private static string Describe(string label, List<KnownIssue> lead, int total) =>
-        total > 1 ? $"{label}: {lead[0].Title} (+{total - 1} more)" : $"{label}: {lead[0].Title}";
+        total > 1 ? L("{0}: {1} (+{2} more)", label, lead[0].Title, total - 1) : L("{0}: {1}", label, lead[0].Title);
 }
