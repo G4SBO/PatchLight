@@ -33,7 +33,7 @@ ManifestVersion: $schema
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.installer.$schema.schema.json
 PackageIdentifier: $id
 PackageVersion: $Version
-MinimumOSVersion: 10.0.22000.0
+MinimumOSVersion: 10.0.19045.0
 InstallerType: inno
 Scope: machine
 InstallModes:
@@ -66,6 +66,7 @@ Description: PatchLight checks every Windows update waiting on your PC against M
 Tags:
 - windows-update
 - windows-11
+- windows-10
 - known-issues
 - updates
 ReleaseNotesUrl: https://github.com/G4SBO/PatchLight/releases/tag/v$Version

@@ -47,6 +47,10 @@ Microsoft's own list of known problems and gives it a light:
 Windows 11, and Windows 10 version 22H2 (still patched under Extended Security Updates). Free and open source. No account, no server, no tracking: your PC reads
 Microsoft's public [Windows release health](https://learn.microsoft.com/en-us/windows/release-health/) pages directly.
 
+**Languages:** English, Español, Deutsch, Français, Português (Brasil), 简体中文 and 繁體中文. PatchLight follows your Windows
+display language. Microsoft's own problem descriptions stay in English. The translations are machine-assisted, so if a
+sentence sounds off in your language, [please fix it](CONTRIBUTING.md#translations).
+
 ## Get it
 
 1. Download **[PatchLight-Setup.exe](https://github.com/G4SBO/PatchLight/releases/latest/download/PatchLight-Setup.exe)** and open it.
@@ -117,7 +121,8 @@ PatchLight doesn't collect, send or share anything about you or your PC. Over th
 - downloads Microsoft's public Windows release health pages (for your Windows version, and for any new version Windows offers you),
 - downloads the public news feeds of [Neowin](https://www.neowin.net/news/rss/), [Windows Latest](https://www.windowslatest.com/feed/),
   and [BleepingComputer](https://www.bleepingcomputer.com/feed/) to spot reported problems (turn this off in Settings, or run `patchlight --no-news`),
-- asks Windows Update on your own PC which updates are waiting.
+- asks Windows Update on your own PC which updates are waiting,
+- once a day, asks GitHub for the latest PatchLight release so it can offer an update (nothing is downloaded until you press Update now).
 
 No account, no analytics, no server of ours. Like any app that reads a web page, these downloads show the sites your
 IP address and that the request comes from PatchLight. Nothing about you, your PC or your updates is sent.
