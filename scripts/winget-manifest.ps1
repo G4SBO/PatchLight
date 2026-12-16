@@ -18,7 +18,7 @@ function Write-Manifest([string] $Name, [Parameter(ValueFromPipeline)] [string] 
 }
 
 $id = 'G4SBO.PatchLight'
-$schema = '1.6.0'
+$schema = '1.28.0'
 
 @"
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.version.$schema.schema.json
