@@ -123,6 +123,24 @@ public class ReleaseHealthParserTests
         Assert.Throws<ReleaseHealthFormatException>(() => ReleaseHealthParser.Parse(html, Url));
     }
 
+    // Saved 2026-12-15: when a release has no open problems, Microsoft drops the table and writes a sentence instead.
+    [Fact]
+    public void A_page_that_says_there_are_no_known_issues_is_an_empty_list()
+    {
+        var html = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "status-windows-10-22h2-no-issues.html"));
+        Assert.Empty(ReleaseHealthParser.Parse(html, Url));
+    }
+
+    [Fact]
+    public void The_no_known_issues_sentence_only_counts_under_the_known_issues_heading()
+    {
+        const string html = """
+            <html><body><h2 id="other">Other</h2><div>There are no active known issues at this time.</div></body></html>
+            """;
+        Assert.Throws<ReleaseHealthFormatException>(() => ReleaseHealthParser.Parse(html, Url));
+    }
+
     [Fact]
     public void A_table_with_no_rows_is_an_empty_list()
     {

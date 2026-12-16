@@ -30,8 +30,10 @@ public static partial class ReleaseHealthParser
     public static IReadOnlyList<KnownIssue> Parse(string html, string pageUrl)
     {
         var document = new HtmlParser().ParseDocument(html);
-        var table = document.QuerySelectorAll("table").FirstOrDefault(IsSummaryTable)
-            ?? throw new ReleaseHealthFormatException(
+        var table = document.QuerySelectorAll("table").FirstOrDefault(IsSummaryTable);
+        if (table is null && SaysNoKnownIssues(document)) return [];
+        if (table is null)
+            throw new ReleaseHealthFormatException(
                 "Couldn't find the known issues list on Microsoft's page. The page may have changed.");
 
         var issues = new List<KnownIssue>();
@@ -125,6 +127,21 @@ public static partial class ReleaseHealthParser
 
         var glued = GluedKbPattern().Match(text);
         return glued.Success ? "KB" + glued.Groups[1].Value : null;
+    }
+
+    // With no open problems Microsoft drops the table and writes "There are no active known issues at this time."
+    // under the Known issues heading. The sentence only counts there, so a moved or broken page still fails loudly.
+    private static bool SaysNoKnownIssues(IDocument document)
+    {
+        var heading = document.GetElementById("known-issues");
+        if (heading is null) return false;
+        var next = heading.NextElementSibling;
+        while (next is not null && !next.LocalName.Equals("h2", StringComparison.OrdinalIgnoreCase))
+        {
+            if (next.TextContent.Contains("no active known issues", StringComparison.OrdinalIgnoreCase)) return true;
+            next = next.NextElementSibling;
+        }
+        return false;
     }
 
     private static bool IsSummaryTable(IElement table)
