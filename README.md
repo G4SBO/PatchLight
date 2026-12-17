@@ -68,7 +68,7 @@ Prefer no installer? `PatchLight-win-x64.zip` on the [downloads page](https://gi
 is the same app. Unzip it to `C:\Program Files\PatchLight`: the automatic check only runs PatchLight from a folder that only
 administrators can change, so other programs can't swap it for something else.
 
-**Lite version (advanced, starting with the release after 0.7.0):** `PatchLight-lite-win-x64.zip` is the same app at half
+**Lite version (advanced, from 0.8.0 on):** `PatchLight-lite-win-x64.zip` is the same app at half
 the size, without .NET inside. It needs the [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64) on your
 PC; a newer version alone, like .NET 11, isn't enough. If you remove .NET 10 later, PatchLight and its automatic check stop
 working, and it can't warn you about that. Lite copies don't update with one click; PatchLight links you to the new download instead.
