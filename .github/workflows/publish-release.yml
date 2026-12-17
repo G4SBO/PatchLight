@@ -24,7 +24,9 @@ jobs:
     steps:
       - name: Publish the draft
         run: |
-          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "true" ]; then echo "Already published."; exit 0; fi
+          # Stops with an error when the release can't be found.
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
+          if [ "$draft" = "false" ]; then echo "Already published."; exit 0; fi
           files=$(gh release view "$TAG" --json assets --jq '.assets | length')
           if [ "$files" -ne 5 ]; then echo "Expected 5 downloads, found $files."; exit 1; fi
           # The schedule has no year, so it would run again next December.
