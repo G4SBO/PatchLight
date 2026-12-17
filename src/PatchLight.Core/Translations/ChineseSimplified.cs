@@ -187,5 +187,14 @@ internal static class ChineseSimplified
         ["That update is no longer offered by Windows Update."] = "Windows 更新不再提供该更新。",
         ["Couldn't talk to Windows Update. Check your internet connection and that the Windows Update service is running."] = "无法与 Windows 更新通信。请检查网络连接，并确认 Windows Update 服务正在运行。",
         ["Windows Update isn't available on this PC."] = "这台电脑上没有 Windows 更新。",
+        ["Fewer automatic restarts"] = "减少自动重启",
+        ["Windows doesn't restart on its own during your active hours, at most 18 hours a day. While PatchLight runs, it keeps moving them so the current time is always inside. The hours shown in Windows Settings will keep changing, and your own come back when you turn this off. Windows can still restart for overdue or urgent updates, or at a time you chose, so PatchLight reminds you when a restart has been waiting for 3 days."] = "Windows 在使用时段内不会自行重启，使用时段每天最长 18 小时。PatchLight 运行时会不断调整使用时段，让当前时间始终处于其中。因此 Windows 设置中显示的时段会不断变化；关闭此选项后，会恢复你自己的时段。对于逾期或紧急的更新，或在你选定的时间，Windows 仍可能重启，所以当重启已等待 3 天时，PatchLight 会提醒你。",
+        ["Turn on \"Start with Windows\" too, so this also works after you restart."] = "请同时打开\"随 Windows 启动\"，这样重启后此功能仍然有效。",
+        ["Windows didn't let PatchLight change the active hours."] = "Windows 不允许 PatchLight 更改使用时段。",
+        ["Couldn't save the setting."] = "无法保存设置。",
+        ["Your PC needs a restart"] = "你的电脑需要重启",
+        ["Updates have been waiting for a restart for {0} days or more. Restart when it suits you."] = "有更新等待重启已达 {0} 天或更久。请在方便时重启。",
+        ["Restart your PC now?"] = "现在重启电脑吗？",
+        ["Save your work first. Open apps will close."] = "请先保存你的工作。打开的应用将会关闭。",
     };
 }

@@ -8,11 +8,12 @@ namespace PatchLight.Windows;
 public sealed record ActionResult(bool Succeeded, string? Message);
 
 // The app's state and actions. The window and the tray icon only display it.
-public sealed class AppController(Func<Backend> createBackend, AppStateStore stateStore)
+public sealed class AppController(Func<Backend> createBackend, AppStateStore stateStore, TimeProvider? clock = null)
 {
     private Backend? backend;
     private bool countBusinessByDefault;
     private bool checkAgain;
+    private readonly TimeProvider time = clock ?? TimeProvider.System;
 
     public event Action? Changed;
     public event Action<Alert>? AlertRaised;
@@ -177,6 +178,115 @@ public sealed class AppController(Func<Backend> createBackend, AppStateStore sta
         RunActionAsync(b => b.Actions.SetProtectionAsync(new ProtectionChoice(autoPauseRed, waitDays, State.PauseDays), CancellationToken.None),
             recheck: false);
 
+    // ---- Fewer automatic restarts ----
+
+    public bool FewerRestarts => State.ActiveHours is not null;
+
+    // A company set the active hours, so PatchLight leaves them alone.
+    public bool ActiveHoursManaged => TryBackend()?.ActiveHours is not { } hours || hours.IsManaged();
+
+    // False when Windows refused the last change, so the switch doesn't claim to work when it doesn't.
+    public bool ActiveHoursWorking { get; private set; } = true;
+
+    public bool RestartOverdue => FewerRestarts && RestartReminder.IsDue(State.RestartPendingSince, time.GetUtcNow());
+
+    public ActionResult SetFewerRestarts(bool on)
+    {
+        if (on == FewerRestarts) return new ActionResult(true, null);
+        try
+        {
+            if (Backend().ActiveHours is not { } hours) return new ActionResult(false, L("Something went wrong."));
+            if (on)
+            {
+                if (hours.IsManaged())
+                    return new ActionResult(false, L("Managed by your organization on this PC, so PatchLight leaves it alone."));
+                var backup = ActiveHours.Read(hours.Values);
+                // Saved before anything changes, so the person's own hours can always be put back.
+                var before = State;
+                if (!SaveState(State with { ActiveHours = backup }))
+                {
+                    State = before;
+                    return new ActionResult(false, L("Couldn't save the setting."));
+                }
+                try
+                {
+                    ActiveHours.Shift(hours.Values, time.GetLocalNow().Hour, hours.Range());
+                }
+                catch (Exception)
+                {
+                    SaveState(before);
+                    TryRestore(hours, backup);
+                    throw;
+                }
+                ActiveHoursWorking = true;
+                KeepActiveHours();
+            }
+            else
+            {
+                ActiveHours.Restore(hours.Values, ActiveHours.Refresh(hours.Values, State.ActiveHours!));
+                SaveState(State with { ActiveHours = null, RestartPendingSince = null, RestartReminded = false });
+                Changed?.Invoke();
+            }
+            return new ActionResult(true, null);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write(ex);
+            return new ActionResult(false, ex is PatchLightException ? ex.Message : NotAllowed);
+        }
+    }
+
+    // Called every few minutes while PatchLight runs, which also covers waking up and clock changes. Writes only when
+    // the hour changed.
+    public void KeepActiveHours()
+    {
+        if (State.ActiveHours is not { } backup || TryBackend()?.ActiveHours is not { } hours) return;
+        var wasOverdue = RestartOverdue;
+        // .NET remembers the time zone; a laptop that travelled needs the new one.
+        TimeZoneInfo.ClearCachedData();
+        try
+        {
+            if (!hours.IsManaged())
+            {
+                var latest = ActiveHours.Refresh(hours.Values, backup);
+                if (latest != backup) SaveState(State with { ActiveHours = latest });
+                ActiveHours.Shift(hours.Values, time.GetLocalNow().Hour, hours.Range());
+            }
+            ActiveHoursWorking = true;
+
+            var now = time.GetUtcNow();
+            var since = RestartReminder.Since(State.RestartPendingSince, hours.RestartPending(), now, now - hours.Uptime());
+            if (since != State.RestartPendingSince) SaveState(State with { RestartPendingSince = since, RestartReminded = false });
+        }
+        catch (Exception ex)
+        {
+            if (ActiveHoursWorking) ErrorLog.Write(ex);
+            ActiveHoursWorking = false;
+        }
+
+        if (RestartOverdue && !State.RestartReminded)
+        {
+            SaveState(State with { RestartReminded = true });
+            AlertRaised?.Invoke(new Alert(L("Your PC needs a restart"),
+                L("Updates have been waiting for a restart for {0} days or more. Restart when it suits you.", RestartReminder.After.Days)));
+        }
+        if (RestartOverdue != wasOverdue) Changed?.Invoke();
+    }
+
+    private static string NotAllowed => L("Windows didn't let PatchLight change the active hours.");
+
+    private static void TryRestore(ActiveHoursAccess hours, ActiveHoursBackup backup)
+    {
+        try
+        {
+            ActiveHours.Restore(hours.Values, backup);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write(ex);
+        }
+    }
+
     public void SetPauseDays(int days) => SaveState(State with { PauseDays = Math.Clamp(days, 1, HoldPolicy.MaxDays) });
 
     // True the first time a new PatchLight version comes up, so the tray only mentions each version once.
@@ -204,16 +314,19 @@ public sealed class AppController(Func<Backend> createBackend, AppStateStore sta
         return result;
     }
 
-    private void SaveState(AppState next)
+    // Returns whether it reached the disk.
+    private bool SaveState(AppState next)
     {
         State = next;
         try
         {
             stateStore.Save(next);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Worst case an alert shows again next time.
+            return false;
         }
     }
 

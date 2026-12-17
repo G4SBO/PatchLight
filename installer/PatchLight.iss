@@ -90,7 +90,7 @@ Filename: "{app}\PatchLight.exe"; Description: "{cm:OpenPatchLight}"; Flags: now
 Filename: "{win}\explorer.exe"; Parameters: """{app}\PatchLight.exe"""; Flags: nowait; Check: RelaunchAfterUpdate
 
 [UninstallRun]
-; Resumes everything PatchLight paused, removes the automatic check, its "wait" policy, "Start with Windows" and its data.
+; Resumes everything PatchLight paused, removes the automatic check, its "wait" policy, "Start with Windows" and its data, and puts back the active hours.
 Filename: "{app}\PatchLight.exe"; Parameters: "--uninstall-cleanup"; Flags: runhidden waituntilterminated; RunOnceId: "PatchLightCleanup"
 
 [UninstallDelete]

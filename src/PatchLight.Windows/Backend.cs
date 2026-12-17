@@ -27,4 +27,7 @@ public sealed class Backend
 
     // A company (or something other than PatchLight) already set Windows' deferral policy.
     public Func<bool> DeferManagedElsewhere { get; init; } = () => false;
+
+    // Windows' active hours, for "Fewer automatic restarts".
+    public ActiveHoursAccess? ActiveHours { get; init; }
 }

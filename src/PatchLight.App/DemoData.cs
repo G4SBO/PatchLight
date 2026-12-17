@@ -22,6 +22,18 @@ public static class DemoData
         return (service, new DemoActions(service));
     }
 
+    // Active hours that only exist in memory; the real ones stay as they are.
+    public static ActiveHoursAccess ActiveHours { get; } =
+        new(new DemoValues(), () => false, () => 18, () => false, () => TimeSpan.Zero);
+
+    private sealed class DemoValues : IPolicyValues
+    {
+        private readonly Dictionary<string, int> values = [];
+        public int? Get(string name) => values.TryGetValue(name, out var value) ? value : null;
+        public void Set(string name, int value) => values[name] = value;
+        public void Delete(string name) => values.Remove(name);
+    }
+
     // A made-up news report, so the demo shows what one looks like.
     public static INewsSource News { get; } = new DemoNews();
 

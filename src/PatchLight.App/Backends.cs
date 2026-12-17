@@ -29,6 +29,7 @@ public static class Backends
             },
             BackgroundLogPath = PatchLightHost.BackgroundLogPath(SystemInfo.DataDirectory),
             NewsSource = PatchLightHost.CreateNewsSource(),
+            ActiveHours = WindowsActiveHoursValues.CreateAccess(),
             GetProtection = () => PatchLightHost.CreateProtectionStore().Load(),
             IsHomeEdition = SystemInfo.IsHomeEdition(),
             DeferManagedElsewhere = () => !SystemInfo.IsHomeEdition() && DeferPolicy.IsManagedElsewhere(
@@ -50,6 +51,7 @@ public static class Backends
             NewsSource = DemoData.News,
             IsDemo = true,
             GetProtection = () => actions.Protection,
+            ActiveHours = DemoData.ActiveHours,
         };
     }
 }

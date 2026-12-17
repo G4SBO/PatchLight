@@ -111,6 +111,16 @@ public static class Program
             if (PatchLightHost.CreateProtectionStore().Load().OwnsDeferPolicy)
                 DeferPolicy.Apply(new WindowsUpdatePolicyValues(), 0, owns: true);
         });
+        // The person's own active hours come back. The app is closed by now, so nothing moves them again.
+        Try(() =>
+        {
+            var store = PatchLightHost.CreateAppStateStore();
+            var state = store.Load();
+            if (state.ActiveHours is not { } backup) return;
+            var values = new WindowsActiveHoursValues();
+            ActiveHours.Restore(values, ActiveHours.Refresh(values, backup));
+            store.Save(state with { ActiveHours = null });
+        });
         Try(DailyTask.Unregister);
         Try(() => Autostart.ForCurrentUser().Disable());
         Try(() =>

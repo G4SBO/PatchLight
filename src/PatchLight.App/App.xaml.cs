@@ -14,6 +14,8 @@ public partial class App : Application
 {
     // Same pace as the automatic check, so what it did reaches the person within the hour.
     private static readonly TimeSpan CheckEvery = TimeSpan.FromHours(1);
+    // Often enough that the active hours are right again soon after the PC wakes up.
+    private static readonly TimeSpan ActiveHoursEvery = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan AppUpdateCheckEvery = TimeSpan.FromDays(1);
 
     private readonly AppOptions options;
@@ -23,14 +25,14 @@ public partial class App : Application
     private DispatcherQueueTimer? timer;
     private AppUpdater? updater;
     private DispatcherQueueTimer? updateTimer;
+    private DispatcherQueueTimer? activeHoursTimer;
 
     public App(AppOptions options)
     {
         this.options = options;
         InitializeComponent();
-        var stateDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PatchLight");
         controller = new AppController(options.Demo ? Backends.Demo : Backends.Real,
-            new AppStateStore(Path.Combine(stateDir, options.Demo ? "demo-state.json" : "app-state.json")));
+            PatchLightHost.CreateAppStateStore(options.Demo));
         UnhandledException += (_, e) =>
         {
             ErrorLog.Write(e.Exception);
@@ -54,6 +56,12 @@ public partial class App : Application
         timer.Tick += async (_, _) => await controller.CheckAsync();
         timer.Start();
         _ = controller.CheckAsync();
+
+        activeHoursTimer = window.DispatcherQueue.CreateTimer();
+        activeHoursTimer.Interval = ActiveHoursEvery;
+        activeHoursTimer.Tick += (_, _) => controller.KeepActiveHours();
+        activeHoursTimer.Start();
+        controller.KeepActiveHours();
 
         if (!options.Demo) StartAppUpdateChecks();
     }
@@ -176,6 +184,7 @@ public partial class App : Application
     {
         timer?.Stop();
         updateTimer?.Stop();
+        activeHoursTimer?.Stop();
         tray?.Dispose();
         if (window is not null)
         {

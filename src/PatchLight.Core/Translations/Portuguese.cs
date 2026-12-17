@@ -187,5 +187,14 @@ internal static class Portuguese
         ["That update is no longer offered by Windows Update."] = "Essa atualização não é mais oferecida pelo Windows Update.",
         ["Couldn't talk to Windows Update. Check your internet connection and that the Windows Update service is running."] = "Não foi possível falar com o Windows Update. Verifique sua conexão com a internet e se o serviço Windows Update está em execução.",
         ["Windows Update isn't available on this PC."] = "O Windows Update não está disponível neste PC.",
+        ["Fewer automatic restarts"] = "Menos reinicializações automáticas",
+        ["Windows doesn't restart on its own during your active hours, at most 18 hours a day. While PatchLight runs, it keeps moving them so the current time is always inside. The hours shown in Windows Settings will keep changing, and your own come back when you turn this off. Windows can still restart for overdue or urgent updates, or at a time you chose, so PatchLight reminds you when a restart has been waiting for 3 days."] = "O Windows não reinicia sozinho durante o seu horário ativo, de no máximo 18 horas por dia. Enquanto o PatchLight está em execução, ele vai movendo esse horário para que a hora atual fique sempre dentro dele. O horário mostrado nas Configurações do Windows vai continuar mudando, e o seu volta quando você desativar esta opção. O Windows ainda pode reiniciar por atualizações atrasadas ou urgentes, ou no horário que você escolheu, por isso o PatchLight avisa quando uma reinicialização está pendente há 3 dias.",
+        ["Turn on \"Start with Windows\" too, so this also works after you restart."] = "Ative também \"Iniciar com o Windows\" para que isto continue funcionando depois de reiniciar.",
+        ["Windows didn't let PatchLight change the active hours."] = "O Windows não deixou o PatchLight alterar o horário ativo.",
+        ["Couldn't save the setting."] = "Não foi possível salvar a configuração.",
+        ["Your PC needs a restart"] = "Seu PC precisa ser reiniciado",
+        ["Updates have been waiting for a restart for {0} days or more. Restart when it suits you."] = "Há atualizações aguardando uma reinicialização há {0} dias ou mais. Reinicie quando for conveniente.",
+        ["Restart your PC now?"] = "Reiniciar o PC agora?",
+        ["Save your work first. Open apps will close."] = "Salve seu trabalho antes. Os aplicativos abertos serão fechados.",
     };
 }

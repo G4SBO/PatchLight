@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace PatchLight.Core;
 
 // Per-user app settings and which alerts were already shown. Older or partial files still load.
+// ActiveHours: set while PatchLight keeps moving the active hours ("Fewer automatic restarts"), with the person's own.
 public sealed record AppState(
     int PauseDays = HoldPolicy.DefaultDays,
     IReadOnlyList<string>? NotifiedProblems = null,
@@ -10,7 +11,10 @@ public sealed record AppState(
     DateTimeOffset? SeenBackgroundRun = null,
     bool? CountBusinessIssues = null,
     bool CheckNews = true,
-    string? NotifiedAppVersion = null)
+    string? NotifiedAppVersion = null,
+    ActiveHoursBackup? ActiveHours = null,
+    DateTimeOffset? RestartPendingSince = null,
+    bool RestartReminded = false)
 {
     public int PauseDays { get; init; } = Math.Clamp(PauseDays, 1, HoldPolicy.MaxDays);
     public IReadOnlyList<string> NotifiedProblems { get; init; } = NotifiedProblems ?? [];
@@ -19,7 +23,8 @@ public sealed record AppState(
     public bool Equals(AppState? other) =>
         other is not null && PauseDays == other.PauseDays && SeenBackgroundRun == other.SeenBackgroundRun
         && CountBusinessIssues == other.CountBusinessIssues && CheckNews == other.CheckNews
-        && NotifiedAppVersion == other.NotifiedAppVersion
+        && NotifiedAppVersion == other.NotifiedAppVersion && ActiveHours == other.ActiveHours
+        && RestartPendingSince == other.RestartPendingSince && RestartReminded == other.RestartReminded
         && NotifiedProblems.SequenceEqual(other.NotifiedProblems) && NotifiedFixed.SequenceEqual(other.NotifiedFixed);
 
     public override int GetHashCode() => PauseDays;

@@ -18,6 +18,11 @@ public static class PatchLightHost
     public static ProtectionStore CreateProtectionStore(string? dataDirectory = null) =>
         new(Path.Combine(dataDirectory ?? SystemInfo.DataDirectory, "settings.json"));
 
+    // Each person's own settings and what they were already told.
+    public static AppStateStore CreateAppStateStore(bool demo = false) => new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PatchLight",
+        demo ? "demo-state.json" : "app-state.json"));
+
     // Tech-news reports are kept per person, next to their settings.
     public static INewsSource CreateNewsSource() => new RssNewsSource(NewHttpClient(),
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PatchLight", "news.json"),

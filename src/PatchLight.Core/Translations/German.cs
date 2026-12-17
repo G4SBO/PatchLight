@@ -187,5 +187,14 @@ internal static class German
         ["That update is no longer offered by Windows Update."] = "Dieses Update wird von Windows Update nicht mehr angeboten.",
         ["Couldn't talk to Windows Update. Check your internet connection and that the Windows Update service is running."] = "Keine Verbindung zu Windows Update. Prüfe deine Internetverbindung und ob der Windows Update-Dienst läuft.",
         ["Windows Update isn't available on this PC."] = "Windows Update ist auf diesem PC nicht verfügbar.",
+        ["Fewer automatic restarts"] = "Weniger automatische Neustarts",
+        ["Windows doesn't restart on its own during your active hours, at most 18 hours a day. While PatchLight runs, it keeps moving them so the current time is always inside. The hours shown in Windows Settings will keep changing, and your own come back when you turn this off. Windows can still restart for overdue or urgent updates, or at a time you chose, so PatchLight reminds you when a restart has been waiting for 3 days."] = "Während deiner Nutzungszeit, höchstens 18 Stunden am Tag, startet Windows nicht von selbst neu. Solange PatchLight läuft, verschiebt es sie so, dass die aktuelle Uhrzeit immer darin liegt. Die in den Windows-Einstellungen angezeigten Zeiten ändern sich daher laufend; deine eigenen kommen zurück, wenn du dies ausschaltest. Bei überfälligen oder dringenden Updates oder zu einer von dir gewählten Zeit kann Windows trotzdem neu starten. Deshalb erinnert dich PatchLight, wenn ein Neustart seit 3 Tagen aussteht.",
+        ["Turn on \"Start with Windows\" too, so this also works after you restart."] = "Schalte auch \"Mit Windows starten\" ein, damit dies auch nach einem Neustart funktioniert.",
+        ["Windows didn't let PatchLight change the active hours."] = "Windows hat PatchLight nicht erlaubt, die Nutzungszeit zu ändern.",
+        ["Couldn't save the setting."] = "Die Einstellung konnte nicht gespeichert werden.",
+        ["Your PC needs a restart"] = "Dein PC muss neu gestartet werden",
+        ["Updates have been waiting for a restart for {0} days or more. Restart when it suits you."] = "Updates warten seit mindestens {0} Tagen auf einen Neustart. Starte neu, wenn es dir passt.",
+        ["Restart your PC now?"] = "PC jetzt neu starten?",
+        ["Save your work first. Open apps will close."] = "Speichere zuerst deine Arbeit. Geöffnete Apps werden geschlossen.",
     };
 }

@@ -187,5 +187,14 @@ internal static class French
         ["That update is no longer offered by Windows Update."] = "Cette mise à jour n'est plus proposée par Windows Update.",
         ["Couldn't talk to Windows Update. Check your internet connection and that the Windows Update service is running."] = "Impossible de contacter Windows Update. Vérifiez votre connexion Internet et que le service Windows Update est en cours d'exécution.",
         ["Windows Update isn't available on this PC."] = "Windows Update n'est pas disponible sur ce PC.",
+        ["Fewer automatic restarts"] = "Moins de redémarrages automatiques",
+        ["Windows doesn't restart on its own during your active hours, at most 18 hours a day. While PatchLight runs, it keeps moving them so the current time is always inside. The hours shown in Windows Settings will keep changing, and your own come back when you turn this off. Windows can still restart for overdue or urgent updates, or at a time you chose, so PatchLight reminds you when a restart has been waiting for 3 days."] = "Windows ne redémarre pas de lui-même pendant vos heures d'activité, au maximum 18 heures par jour. Tant que PatchLight est ouvert, il les décale pour que l'heure actuelle soit toujours comprise dedans. Les heures affichées dans les Paramètres Windows changeront donc régulièrement, et les vôtres reviennent quand vous désactivez cette option. Windows peut quand même redémarrer pour des mises à jour en retard ou urgentes, ou à l'heure que vous avez choisie : PatchLight vous prévient donc lorsqu'un redémarrage attend depuis 3 jours.",
+        ["Turn on \"Start with Windows\" too, so this also works after you restart."] = "Activez aussi \"Démarrer avec Windows\" pour que cela fonctionne encore après un redémarrage.",
+        ["Windows didn't let PatchLight change the active hours."] = "Windows n'a pas laissé PatchLight modifier les heures d'activité.",
+        ["Couldn't save the setting."] = "Impossible d'enregistrer le réglage.",
+        ["Your PC needs a restart"] = "Votre PC doit redémarrer",
+        ["Updates have been waiting for a restart for {0} days or more. Restart when it suits you."] = "Des mises à jour attendent un redémarrage depuis au moins {0} jours. Redémarrez quand cela vous convient.",
+        ["Restart your PC now?"] = "Redémarrer le PC maintenant ?",
+        ["Save your work first. Open apps will close."] = "Enregistrez d'abord votre travail. Les applications ouvertes seront fermées.",
     };
 }

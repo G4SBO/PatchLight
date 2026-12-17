@@ -44,6 +44,10 @@ Microsoft's own list of known problems and gives it a light:
     so waiting gives problems time to show up. On Pro, Enterprise and Education this uses Windows' own deferral setting;
     on Home, PatchLight pauses new updates until they're old enough.
 
+- **Fewer automatic restarts:** (off by default, in **Settings**): Windows doesn't restart on its own during your "active hours",
+  at most 18 hours a day. While PatchLight runs, it keeps moving them so the current time is always inside. Windows can still
+  restart for overdue or urgent updates, so PatchLight reminds you when a restart has been waiting for 3 days.
+
 Windows 11, and Windows 10 version 22H2 (still patched under Extended Security Updates). Free and open source. No account, no server, no tracking: your PC reads
 Microsoft's public [Windows release health](https://learn.microsoft.com/en-us/windows/release-health/) pages directly.
 
@@ -119,7 +123,7 @@ patchlight uninstall KB5124008   Remove an installed update and keep it paused u
 ### Uninstall
 
 Open **Settings → Apps → Installed apps**, find PatchLight and choose **Uninstall**. It resumes every update PatchLight
-paused, removes the automatic check, the "wait" policy it set and "Start with Windows", and deletes its data in `C:\ProgramData\PatchLight`.
+paused, removes the automatic check, the "wait" policy it set and "Start with Windows", puts back your own active hours, and deletes its data in `C:\ProgramData\PatchLight`.
 
 ## Privacy
 
@@ -141,6 +145,9 @@ All of these are removed when you uninstall:
 - **Automatic check**: a task in Task Scheduler, `\PatchLight\Daily check`, turned on by the installer (and when you pause an update or change Protection); you can turn it off in Settings.
 - **Wait before installing new updates** (Pro and up, if you choose it): Windows Update's `DeferQualityUpdates` and
   `DeferQualityUpdatesPeriodInDays` policy values. PatchLight never changes them if something else already set them.
+- **Fewer automatic restarts** (if you turn it on): the `ActiveHoursStart`, `ActiveHoursEnd` and `SmartActiveHoursState` values in
+  `HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings`. Your own hours come back when you turn it off or uninstall. PatchLight leaves
+  them alone if your organization set them.
 - **Paused updates**: hidden with Windows Update's own "hide this update" switch, never uninstalled or blocked.
 - **Data**: `C:\ProgramData\PatchLight` (pauses, a saved copy of Microsoft's page) and `%LOCALAPPDATA%\PatchLight` (your settings).
 

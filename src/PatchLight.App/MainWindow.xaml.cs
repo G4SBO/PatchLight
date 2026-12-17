@@ -133,6 +133,7 @@ public sealed partial class MainWindow : Window
     private void ShowUpdates()
     {
         PageContent.Children.Clear();
+        if (controller.RestartOverdue) PageContent.Children.Add(RestartNote());
         if (controller.Result is null)
         {
             if (controller.Error is not null) PageContent.Children.Add(Note(controller.Error));
@@ -142,6 +143,60 @@ public sealed partial class MainWindow : Window
             PageContent.Children.Add(Note(L("Nothing is waiting to install. You're up to date.")));
         foreach (var note in StatusSummary.WaitingNotes(controller.Result)) PageContent.Children.Add(Note(note));
         foreach (var card in controller.Cards) PageContent.Children.Add(UpdateCardView(card));
+    }
+
+    private Border RestartNote()
+    {
+        var restart = new Button { Content = L("Restart now"), Margin = new Thickness(0, 6, 0, 0) };
+        restart.Click += async (_, _) => await ConfirmRestartAsync();
+        var panel = new StackPanel { Spacing = 6 };
+        panel.Children.Add(new TextBlock { Text = L("Your PC needs a restart"), Style = Style("BodyStrongTextBlockStyle") });
+        panel.Children.Add(new TextBlock
+        {
+            Text = L("Updates have been waiting for a restart for {0} days or more. Restart when it suits you.", RestartReminder.After.Days),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        panel.Children.Add(restart);
+        return Card(panel);
+    }
+
+    private bool confirmingRestart;
+
+    private async Task ConfirmRestartAsync()
+    {
+        if (confirmingRestart) return;
+        confirmingRestart = true;
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Content.XamlRoot,
+                Title = L("Restart your PC now?"),
+                Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L("Save your work first. Open apps will close.") },
+                PrimaryButtonText = L("Restart now"),
+                CloseButtonText = L("Cancel"),
+                DefaultButton = ContentDialogButton.Close,
+            };
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary) RestartPc();
+        }
+        finally
+        {
+            confirmingRestart = false;
+        }
+    }
+
+    private void RestartPc()
+    {
+        if (controller.IsDemo) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/r /t 0") { CreateNoWindow = true, UseShellExecute = false });
+        }
+        catch (Exception)
+        {
+            Show(InfoBarSeverity.Warning, L("Couldn't restart. Restart from the Start menu."));
+        }
     }
 
     private UIElement UpdateCardView(UpdateCard card)
@@ -365,18 +420,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         var restart = new Button { Content = L("Restart now") };
-        restart.Click += (_, _) =>
-        {
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                    Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/r /t 0") { CreateNoWindow = true, UseShellExecute = false });
-            }
-            catch (Exception)
-            {
-                Show(InfoBarSeverity.Warning, L("Couldn't restart. Restart from the Start menu."));
-            }
-        };
+        restart.Click += (_, _) => RestartPc();
         Show(result.Message is null ? InfoBarSeverity.Success : InfoBarSeverity.Warning,
             result.Message ?? L("Removed {0}. Restart your PC to finish. Save your work first.", kb), restart);
     }
@@ -423,6 +467,7 @@ public sealed partial class MainWindow : Window
             dailyText.Text = DailyText(now);
         });
         PageContent.Children.Add(protectionCard);
+        PageContent.Children.Add(RestartsCard());
 
         var business = new ToggleSwitch { OnContent = L("On"), OffContent = L("Off"), Header = L("Count problems that usually only affect business PCs"), IsOn = controller.CountBusinessIssues };
         business.Toggled += async (_, _) => await controller.SetCountBusinessIssuesAsync(business.IsOn);
@@ -558,6 +603,41 @@ public sealed partial class MainWindow : Window
         autoPause.Toggled += async (_, _) => await ApplyAsync();
         wait.SelectionChanged += async (_, _) => await ApplyAsync();
 
+        return Card(panel);
+    }
+
+    // Keeps the active hours around the current time. Needs no administrator permission.
+    private Border RestartsCard()
+    {
+        var fewer = new ToggleSwitch { OnContent = L("On"), OffContent = L("Off"), Header = L("Fewer automatic restarts"), IsOn = controller.FewerRestarts };
+        var panel = Section(fewer,
+            L("Windows doesn't restart on its own during your active hours, at most 18 hours a day. While PatchLight runs, it keeps moving them so the current time is always inside. The hours shown in Windows Settings will keep changing, and your own come back when you turn this off. Windows can still restart for overdue or urgent updates, or at a time you chose, so PatchLight reminds you when a restart has been waiting for 3 days."));
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Secondary() };
+        panel.Children.Add(status);
+
+        void ShowStatus()
+        {
+            // If a company took over later, it can still be turned off.
+            fewer.IsEnabled = controller.FewerRestarts || !controller.ActiveHoursManaged;
+            status.Text = controller.ActiveHoursManaged ? L("Managed by your organization on this PC, so PatchLight leaves it alone.")
+                : controller.FewerRestarts && !controller.ActiveHoursWorking ? L("Windows didn't let PatchLight change the active hours.")
+                : controller.FewerRestarts && !controller.StartWithWindows ? L("Turn on \"Start with Windows\" too, so this also works after you restart.")
+                : "";
+            status.Visibility = status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+        ShowStatus();
+
+        var showingState = false;
+        fewer.Toggled += (_, _) =>
+        {
+            if (showingState) return;
+            var result = controller.SetFewerRestarts(fewer.IsOn);
+            showingState = true;
+            fewer.IsOn = controller.FewerRestarts;
+            showingState = false;
+            ShowStatus();
+            if (!result.Succeeded) Show(InfoBarSeverity.Warning, result.Message!);
+        };
         return Card(panel);
     }
 
