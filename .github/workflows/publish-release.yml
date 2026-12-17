@@ -1,7 +1,8 @@
 name: Publish scheduled release
 
-# Publishes the v0.8.0 draft on Monday, December 21, 2026 at 10:07 in British Columbia (17:07 UTC).
-# GitHub can delay or skip scheduled runs when it's busy, so it tries several times; once published, the rest do nothing.
+# Publishes the v0.8.0 draft on Monday, December 21, 2026 at 10:07 in British Columbia (17:07 UTC), checks the
+# public download and then turns itself off.
+# GitHub can delay or skip scheduled runs when it's busy, so it tries several times.
 # To call it off: Actions > Publish scheduled release > "..." > Disable workflow.
 
 on:
@@ -13,6 +14,9 @@ on:
 
 permissions:
   contents: write
+  actions: write # to turn itself off
+
+concurrency: publish-release
 
 jobs:
   publish:
@@ -23,12 +27,33 @@ jobs:
       TAG: v0.8.0
     steps:
       - name: Publish the draft
+        id: publish
         run: |
           # Stops with an error when the release can't be found.
           draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
-          if [ "$draft" = "false" ]; then echo "Already published."; exit 0; fi
           files=$(gh release view "$TAG" --json assets --jq '.assets | length')
           if [ "$files" -ne 5 ]; then echo "Expected 5 downloads, found $files."; exit 1; fi
-          # The schedule has no year, so it would run again next December.
-          if [ "$(date -u +%F)" != "2026-12-21" ]; then echo "The draft is ready, but today isn't the day."; exit 0; fi
-          gh release edit "$TAG" --draft=false --latest
+          if [ "$draft" = "true" ]; then
+            # The schedule has no year, so it would run again next December.
+            if [ "$(date -u +%F)" != "2026-12-21" ]; then echo "The draft is ready, but today isn't the day."; exit 0; fi
+            gh release edit "$TAG" --draft=false --latest
+          fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check what people download
+        if: steps.publish.outputs.published == 'true'
+        run: |
+          page="https://github.com/$GH_REPO/releases/latest/download"
+          for try in 1 2 3 4 5 6; do
+            sleep 20
+            latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+            if [ "$latest" = "$TAG" ]; then break; fi
+          done
+          if [ "$latest" != "$TAG" ]; then echo "The latest release is $latest, not $TAG."; exit 1; fi
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.digest | ltrimstr("sha256:"))  \(.name)"' > sums.txt
+          cut -c67- sums.txt | while read -r name; do curl -fsSL --retry 5 -o "$name" "$page/$name"; done
+          sha256sum -c sums.txt
+
+      - name: Turn this off
+        if: steps.publish.outputs.published == 'true'
+        run: gh workflow disable publish-release.yml
