@@ -95,9 +95,10 @@ public partial class App : Application
     }
 
     // Copies from the zip live wherever the person unzipped them; the installer would put a second copy in
-    // Program Files, so those get a link to the download page instead.
+    // Program Files, so those get a link to the download page instead. So do lite copies, wherever they are:
+    // the installer would replace them with the full version.
     private static bool CanInstallUpdates() =>
-        Environment.ProcessPath is { } exe && InstallLocation.IsAdminOnly(exe);
+        InstallLocation.BundlesDotNet() && Environment.ProcessPath is { } exe && InstallLocation.IsAdminOnly(exe);
 
     // Returns a message when the update didn't start; otherwise PatchLight closes and the installer takes over.
     private async Task<string?> InstallAppUpdateAsync(AppRelease release)

@@ -29,6 +29,13 @@ public sealed class InstallLocationTests : IDisposable
         Assert.True(InstallLocation.IsAdminOnly(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet", "dotnet.exe")));
 
+    [Theory]
+    [InlineData(@"C:\Program Files\PatchLight\", @"C:\Program Files\PatchLight\", true)]
+    [InlineData(@"C:\Program Files\PatchLight", @"c:\program files\patchlight\", true)]
+    [InlineData(@"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\10.0.1\", @"C:\Program Files\PatchLight\", false)]
+    public void Lite_copies_run_on_a_dotnet_from_another_folder(string runtimeFolder, string appFolder, bool bundled) =>
+        Assert.Equal(bundled, InstallLocation.BundlesDotNet(runtimeFolder, appFolder));
+
     [Fact]
     public void Missing_file_is_not_safe() =>
         Assert.False(InstallLocation.IsAdminOnly(Path.Combine(dir, "nope.exe")));

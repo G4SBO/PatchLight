@@ -2,6 +2,7 @@
 #   dist\PatchLight\          the Windows app (run PatchLight.exe; keep the whole folder together)
 #   dist\patchlight.exe       the command line, one file
 #   dist\PatchLight-win-x64.zip   the app folder, zipped (portable)
+#   dist\PatchLight-lite-win-x64.zip, dist\patchlight-lite.exe   the same two without .NET inside (they need .NET 10 installed)
 #   dist\PatchLight-Setup.exe      the installer most people should download (needs Inno Setup 6)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -19,6 +20,20 @@ Remove-Item (Join-Path $dist 'cli') -Recurse -Force
 
 # Not copied into the app folder: Windows file names ignore case, so patchlight.exe would replace PatchLight.exe.
 Compress-Archive -Path (Join-Path $dist 'PatchLight') -DestinationPath (Join-Path $dist 'PatchLight-win-x64.zip')
+
+# The lite downloads: the same app and command line, running on the .NET 10 already installed on the PC.
+$lite = Join-Path $dist 'lite'
+dotnet publish (Join-Path $root 'src\PatchLight.App') -c Release -p:SelfContained=false -o (Join-Path $lite 'PatchLight')
+if ($LASTEXITCODE -ne 0) { throw 'Lite app publish failed.' }
+if (Test-Path (Join-Path $lite 'PatchLight\coreclr.dll')) { throw 'The lite app still has .NET inside.' }
+Compress-Archive -Path (Join-Path $lite 'PatchLight') -DestinationPath (Join-Path $dist 'PatchLight-lite-win-x64.zip')
+
+dotnet publish (Join-Path $root 'src\PatchLight.Cli') -c Release -r win-x64 --self-contained false `
+    -p:PublishSingleFile=true -o (Join-Path $lite 'cli')
+if ($LASTEXITCODE -ne 0) { throw 'Lite CLI publish failed.' }
+Move-Item (Join-Path $lite 'cli\patchlight.exe') (Join-Path $dist 'patchlight-lite.exe')
+Remove-Item $lite -Recurse -Force
+
 $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") |
     Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($iscc) {

@@ -45,6 +45,14 @@ public static class InstallLocation
         }
     }
 
+    // False for the lite download, which runs on the .NET installed on the PC instead of carrying its own.
+    public static bool BundlesDotNet() =>
+        BundlesDotNet(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(), AppContext.BaseDirectory);
+
+    public static bool BundlesDotNet(string runtimeFolder, string appFolder) =>
+        string.Equals(Path.TrimEndingDirectorySeparator(runtimeFolder), Path.TrimEndingDirectorySeparator(appFolder),
+            StringComparison.OrdinalIgnoreCase);
+
     private static bool IsSafe(FileSystemInfo entry, FileSystemRights dangerous)
     {
         if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint)) return false;

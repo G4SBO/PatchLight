@@ -64,6 +64,11 @@ Prefer no installer? `PatchLight-win-x64.zip` on the [downloads page](https://gi
 is the same app. Unzip it to `C:\Program Files\PatchLight`: the automatic check only runs PatchLight from a folder that only
 administrators can change, so other programs can't swap it for something else.
 
+**Lite version (advanced, starting with the release after 0.7.0):** `PatchLight-lite-win-x64.zip` is the same app at half
+the size, without .NET inside. It needs the [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64) on your
+PC; a newer version alone, like .NET 11, isn't enough. If you remove .NET 10 later, PatchLight and its automatic check stop
+working, and it can't warn you about that. Lite copies don't update with one click; PatchLight links you to the new download instead.
+
 **Updating:** from 0.5.1 on, PatchLight checks GitHub once a day and tells you when a new version is out. Click
 **Update now**: it downloads the installer, checks it against the SHA-256 GitHub lists for it, and runs it after Windows
 asks for permission. Nothing installs without your click. On 0.5.0 or older, just run the new
@@ -86,7 +91,8 @@ PatchLight needs administrator rights to pause updates, so it's fair to ask. Her
 
 ## Command line
 
-There is also a single-file `patchlight.exe` in case you would like to use it from the terminal:
+There is also a single-file `patchlight.exe` in case you would like to use it from the terminal
+(`patchlight-lite.exe` is the same with .NET 10 left out, about 3 MB instead of 73):
 
 ```
 patchlight                       Check the updates waiting on this PC
@@ -159,7 +165,7 @@ Requires the .NET 10 SDK on Windows 11. No Visual Studio needed.
 dotnet test
 dotnet run --project src/PatchLight.App -- --demo
 dotnet run --project src/PatchLight.Cli
-.\scripts\publish.ps1            # builds the app, the installer (needs Inno Setup 6), the zip and patchlight.exe
+.\scripts\publish.ps1            # builds the app, the installer (needs Inno Setup 6), the zip, patchlight.exe and the lite versions
 ```
 
 ## License
