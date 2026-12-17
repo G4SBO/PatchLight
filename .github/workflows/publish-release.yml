@@ -8,6 +8,8 @@ on:
   schedule:
     - cron: '7,22,37,52 17 21 12 *'
     - cron: '7,37 18-20 21 12 *'
+  # A rehearsal: checks that the draft is ready, and publishes only on the day.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -22,9 +24,9 @@ jobs:
     steps:
       - name: Publish the draft
         run: |
-          # The schedule has no year, so it would run again next December.
-          if [ "$(date -u +%F)" != "2026-12-21" ]; then echo "Not today."; exit 0; fi
           if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "true" ]; then echo "Already published."; exit 0; fi
           files=$(gh release view "$TAG" --json assets --jq '.assets | length')
           if [ "$files" -ne 5 ]; then echo "Expected 5 downloads, found $files."; exit 1; fi
+          # The schedule has no year, so it would run again next December.
+          if [ "$(date -u +%F)" != "2026-12-21" ]; then echo "The draft is ready, but today isn't the day."; exit 0; fi
           gh release edit "$TAG" --draft=false --latest
