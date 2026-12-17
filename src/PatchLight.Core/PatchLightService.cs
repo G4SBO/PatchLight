@@ -18,6 +18,8 @@ public sealed class PatchLightService(
     public async Task<CheckResult> CheckAsync(bool applyAutoRelease, CancellationToken ct)
     {
         var data = await issues.GetAsync(windowsVersion, ct);
+        // Another copy of PatchLight may pause or resume something while this one asks Windows.
+        var before = holds.Load();
         var pending = await updates.GetPendingAsync(ct);
         var now = time.GetUtcNow();
         var upgrades = await UpgradeIssuesAsync(pending, ct);
@@ -32,10 +34,11 @@ public sealed class PatchLightService(
 
         var active = new List<Hold>();
         var released = new List<ReleasedHold>();
-        var attached = false;
-        foreach (var stored in holds.Load())
+        var attached = new List<(Hold From, Hold To)>();
+        var stored = holds.Load();
+        foreach (var saved in stored)
         {
-            var hold = stored;
+            var hold = saved;
             if (hold.IsWaiting)
             {
                 if (now >= hold.ExpiresOn)
@@ -50,21 +53,26 @@ public sealed class PatchLightService(
                     if (!update.IsHidden) await updates.SetHiddenAsync(update.UpdateId, true, ct);
                     verdicts[offered] = verdicts[offered] with { Update = update with { IsHidden = true } };
                     hold = hold with { UpdateId = update.UpdateId };
-                    attached = true;
+                    attached.Add((saved, hold));
                 }
                 active.Add(hold);
                 continue;
             }
 
             var verdict = verdicts.FirstOrDefault(v => v.Update.UpdateId == hold.UpdateId);
+            if (verdict is null)
+            {
+                // Windows doesn't list it right now: it was replaced or installed, or it's only missing from this
+                // answer. It would still be hidden when it comes back, so the pause isn't forgotten yet.
+                if (now < hold.ExpiresOn) active.Add(hold);
+                else if (IsForgotten(hold, now)) released.Add(new ReleasedHold(hold, ReleaseReason.Gone));
+                continue;
+            }
+
             // Without the new version's page we can't tell whether its problems were fixed.
-            var unknown = verdict?.Update.IsFeatureUpdate == true && upgrades[verdict.Update.TargetVersion!] is null;
+            var unknown = verdict.Update.IsFeatureUpdate && upgrades[verdict.Update.TargetVersion!] is null;
             ReleaseReason? reason =
-                // Upgrade offers come and go (Microsoft pauses rollouts). Dropping the pause would leave the upgrade
-                // hidden when it comes back, so it lasts until it ends.
-                verdict is null && hold.IsUpgrade ? (now >= hold.ExpiresOn ? ReleaseReason.Expired : null)
-                : verdict is null ? ReleaseReason.Gone
-                : now >= hold.ExpiresOn ? ReleaseReason.Expired
+                now >= hold.ExpiresOn ? ReleaseReason.Expired
                 : unknown ? null
                 // Decided by the problems recorded with the pause, not by the light, so the business setting
                 // (which the app and the daily check may see differently) can't end a pause early.
@@ -78,15 +86,30 @@ public sealed class PatchLightService(
                 active.Add(hold);
                 continue;
             }
-            if (applyAutoRelease && verdict is not null)
+            if (applyAutoRelease)
                 await updates.SetHiddenAsync(hold.UpdateId, false, ct);
             released.Add(new ReleasedHold(hold, reason.Value));
         }
 
-        if (applyAutoRelease && (released.Count > 0 || attached))
-            holds.Save(active);
+        if (applyAutoRelease)
+            Update(remove: [.. released.Select(r => r.Hold), .. attached.Select(a => a.From)], add: attached.Select(a => a.To));
 
-        return new CheckResult(verdicts, active, released, applyAutoRelease, data, now);
+        var tracked = before.Concat(stored).Concat(active).Select(h => h.UpdateId).ToHashSet();
+        return new CheckResult(verdicts, active, released, applyAutoRelease, data, now)
+        {
+            Untracked = verdicts.Select(v => v.Update).Where(u => u.IsHidden && !tracked.Contains(u.UpdateId)).ToList(),
+        };
+    }
+
+    private static bool IsForgotten(Hold hold, DateTimeOffset now) => now >= hold.ExpiresOn.AddDays(HoldPolicy.RememberDays);
+
+    // Changes only these pauses in the saved list, so one that was added meanwhile (the app and the hourly check run
+    // side by side) isn't lost.
+    private void Update(IReadOnlyList<Hold> remove, IEnumerable<Hold> add)
+    {
+        var added = add.ToList();
+        if (remove.Count == 0 && added.Count == 0) return;
+        holds.Save([.. holds.Load().Where(h => !remove.Contains(h)), .. added]);
     }
 
     // What a check does that doesn't need Microsoft's list: end pauses whose time ran out, and pause updates
@@ -101,25 +124,25 @@ public sealed class PatchLightService(
         if (expired.Count == 0 && waiting.Count == 0) return [];
 
         var pending = await updates.GetPendingAsync(ct);
-        foreach (var hold in expired.Where(h => pending.Any(u => u.UpdateId == h.UpdateId)))
-            await updates.SetHiddenAsync(hold.UpdateId, false, ct);
-
-        var kept = new List<Hold>();
-        var changed = expired.Count > 0;
-        foreach (var hold in all.Except(expired))
+        var ended = new List<Hold>();
+        foreach (var hold in expired)
         {
-            var offered = hold.IsWaiting ? pending.FirstOrDefault(u => !u.IsFeatureUpdate && u.Kb == hold.Kb) : null;
-            if (offered is null)
-            {
-                kept.Add(hold);
-                continue;
-            }
-            if (!offered.IsHidden) await updates.SetHiddenAsync(offered.UpdateId, true, ct);
-            kept.Add(hold with { UpdateId = offered.UpdateId });
-            changed = true;
+            // Not listed right now: remembered, so it's resumed when it comes back.
+            if (!hold.IsWaiting && !pending.Any(u => u.UpdateId == hold.UpdateId)) continue;
+            if (!hold.IsWaiting) await updates.SetHiddenAsync(hold.UpdateId, false, ct);
+            ended.Add(hold);
         }
-        if (changed) holds.Save(kept);
-        return expired;
+
+        var attached = new List<(Hold From, Hold To)>();
+        foreach (var hold in waiting)
+        {
+            var offered = pending.FirstOrDefault(u => !u.IsFeatureUpdate && u.Kb == hold.Kb);
+            if (offered is null) continue;
+            if (!offered.IsHidden) await updates.SetHiddenAsync(offered.UpdateId, true, ct);
+            attached.Add((hold, hold with { UpdateId = offered.UpdateId }));
+        }
+        Update(remove: [.. ended, .. attached.Select(a => a.From)], add: attached.Select(a => a.To));
+        return ended;
     }
 
     // Used when PatchLight is uninstalled: nothing it paused may stay hidden once it's gone.
@@ -152,29 +175,36 @@ public sealed class PatchLightService(
         var update = (await updates.GetPendingAsync(ct)).FirstOrDefault(u => u.PauseKey == kb)
             ?? throw new PatchLightException(L("{0} isn't waiting to be installed on this PC, so there is nothing to pause.", kb));
 
-        IReadOnlyList<string> issueIds;
+        var issueIds = await IssueIdsAsync(update, ct);
+        var now = time.GetUtcNow();
+        return await PlaceHoldAsync(update, now.AddDays(Math.Clamp(days, 1, HoldPolicy.MaxDays)), reason, issueIds, ct);
+    }
+
+    // The problems an update has now; none when Microsoft's list can't be read.
+    private async Task<IReadOnlyList<string>> IssueIdsAsync(PendingUpdate update, CancellationToken ct)
+    {
         try
         {
             var data = await issues.GetAsync(update.TargetVersion ?? windowsVersion, ct);
             var verdict = update.IsFeatureUpdate
                 ? VerdictEngine.JudgeUpgrade(update, data.Issues, CountBusinessIssues)
                 : VerdictEngine.Judge(update, data.Issues, Today(), CountBusinessIssues);
-            issueIds = verdict.Issues.Concat(verdict.SetAside).Select(i => i.Id).ToList();
+            return verdict.Issues.Concat(verdict.SetAside).Select(i => i.Id).ToList();
         }
         catch (PatchLightException)
         {
-            issueIds = [];
+            return [];
         }
-
-        var now = time.GetUtcNow();
-        return await PlaceHoldAsync(update, now.AddDays(Math.Clamp(days, 1, HoldPolicy.MaxDays)), reason, issueIds, ct);
     }
 
     public const string AutoReason = "Paused automatically";
     public const string WaitReason = "Waiting after release";
 
-    // Paused: the pauses this run started. LetThrough: the settings' list to keep, with pauses that just ran out added
-    // and updates Windows no longer offers dropped.
+    // Enough to remember every update somebody let through, without growing forever.
+    private const int MaxLetThrough = 50;
+
+    // Paused: the pauses this run started. LetThrough: the settings' list to keep, with pauses that just ran out added.
+    // An update Windows doesn't list right now stays on it, or it would be paused again when it comes back.
     public sealed record ProtectionOutcome(IReadOnlyList<Hold> Paused, IReadOnlyList<LetThrough> LetThrough);
 
     // What the background check does after a check: pause red updates (if turned on) and, when Windows' own
@@ -189,7 +219,7 @@ public sealed class PatchLightService(
             letThrough.RemoveAll(l => l.Kb == ended.Hold.Kb);
             letThrough.Add(new LetThrough(ended.Hold.Kb, ended.Hold.IssueIds));
         }
-        letThrough.RemoveAll(l => !result.Verdicts.Any(v => v.Update.PauseKey == l.Kb));
+        letThrough = letThrough.TakeLast(MaxLetThrough).ToList();
 
         var justReleased = result.Released.Select(r => r.Hold.UpdateId).ToHashSet();
         var paused = new List<Hold>();
@@ -198,7 +228,9 @@ public sealed class PatchLightService(
         {
             var update = verdict.Update;
             if (update.PauseKey is not { } key) continue;
-            if (result.ActiveHolds.Any(h => h.Kb == key) || paused.Any(h => h.Kb == key)) continue;
+            // By id: a new revision of a paused update has the same KB but isn't hidden yet.
+            if (result.ActiveHolds.Any(h => h.IsWaiting ? h.Kb == key : h.UpdateId == update.UpdateId)
+                || paused.Any(h => h.UpdateId == update.UpdateId)) continue;
             // Hidden by something other than PatchLight: not ours to touch.
             if (update.IsHidden && !justReleased.Contains(update.UpdateId)) continue;
 
@@ -235,7 +267,8 @@ public sealed class PatchLightService(
         var hold = new Hold(kb, update.UpdateId, time.GetUtcNow(), expires, reason, issueIds);
         try
         {
-            holds.Save([.. holds.Load().Where(h => h.Kb != kb), hold]);
+            // An older revision with the same KB keeps its own pause: it is hidden too.
+            holds.Save([.. holds.Load().Where(h => h.IsWaiting ? h.Kb != kb : h.UpdateId != hold.UpdateId), hold]);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -250,14 +283,24 @@ public sealed class PatchLightService(
     public async Task<ReleasedHold> ReleaseAsync(string kbText, CancellationToken ct)
     {
         var kb = RequireKey(kbText);
-        var all = holds.Load();
-        var hold = all.FirstOrDefault(h => h.Kb == kb)
-            ?? throw new PatchLightException(L("{0} isn't paused by PatchLight.", kb));
+        var paused = holds.Load().Where(h => h.Kb == kb).ToList();
+        var pending = await updates.GetPendingAsync(ct);
+        var hidden = pending.Where(u => u.IsHidden && (u.PauseKey == kb || paused.Any(h => h.UpdateId == u.UpdateId))).ToList();
+        if (paused.Count == 0 && hidden.Count == 0)
+            throw new PatchLightException(L("{0} isn't paused by PatchLight.", kb));
 
-        if ((await updates.GetPendingAsync(ct)).Any(u => u.UpdateId == hold.UpdateId))
-            await updates.SetHiddenAsync(hold.UpdateId, false, ct);
+        // The newest pause speaks for all. Without one (hidden elsewhere, or a pause an older PatchLight lost) the
+        // problems it has now are noted, so automatic pausing doesn't start again for them.
+        var now = time.GetUtcNow();
+        var hold = paused.MaxBy(h => h.HeldOn)
+            ?? new Hold(kb, hidden[0].UpdateId, now, now, "Hidden in Windows Update", await IssueIdsAsync(hidden[0], ct));
 
-        holds.Save([.. all.Where(h => h.Kb != kb)]);
+        foreach (var update in hidden) await updates.SetHiddenAsync(update.UpdateId, false, ct);
+
+        // One that Windows doesn't list right now is still hidden: end its pause, so it's resumed when it comes back.
+        var missing = paused.Where(h => !h.IsWaiting && h.ExpiresOn > now && !pending.Any(u => u.UpdateId == h.UpdateId)).ToList();
+        var remove = paused.Where(h => h.IsWaiting || h.ExpiresOn > now || pending.Any(u => u.UpdateId == h.UpdateId)).ToList();
+        Update(remove, missing.Select(h => h with { ExpiresOn = now }));
         return new ReleasedHold(hold, ReleaseReason.Manual);
     }
 

@@ -14,18 +14,21 @@ public sealed record AppState(
     string? NotifiedAppVersion = null,
     ActiveHoursBackup? ActiveHours = null,
     DateTimeOffset? RestartPendingSince = null,
-    bool RestartReminded = false)
+    bool RestartReminded = false,
+    IReadOnlyList<string>? NotifiedHidden = null)
 {
     public int PauseDays { get; init; } = Math.Clamp(PauseDays, 1, HoldPolicy.MaxDays);
     public IReadOnlyList<string> NotifiedProblems { get; init; } = NotifiedProblems ?? [];
     public IReadOnlyList<string> NotifiedFixed { get; init; } = NotifiedFixed ?? [];
+    public IReadOnlyList<string> NotifiedHidden { get; init; } = NotifiedHidden ?? [];
 
     public bool Equals(AppState? other) =>
         other is not null && PauseDays == other.PauseDays && SeenBackgroundRun == other.SeenBackgroundRun
         && CountBusinessIssues == other.CountBusinessIssues && CheckNews == other.CheckNews
         && NotifiedAppVersion == other.NotifiedAppVersion && ActiveHours == other.ActiveHours
         && RestartPendingSince == other.RestartPendingSince && RestartReminded == other.RestartReminded
-        && NotifiedProblems.SequenceEqual(other.NotifiedProblems) && NotifiedFixed.SequenceEqual(other.NotifiedFixed);
+        && NotifiedProblems.SequenceEqual(other.NotifiedProblems) && NotifiedFixed.SequenceEqual(other.NotifiedFixed)
+        && NotifiedHidden.SequenceEqual(other.NotifiedHidden);
 
     public override int GetHashCode() => PauseDays;
 }

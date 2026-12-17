@@ -222,6 +222,7 @@ public sealed partial class MainWindow : Window
 
         body.Children.Add(new TextBlock { Text = card.Title, Style = Style("BodyStrongTextBlockStyle"), TextWrapping = TextWrapping.Wrap });
         body.Children.Add(new TextBlock { Text = card.Reason, TextWrapping = TextWrapping.Wrap, Foreground = Secondary() });
+        if (card.HiddenNote is not null) body.Children.Add(new TextBlock { Text = card.HiddenNote, TextWrapping = TextWrapping.Wrap });
 
         foreach (var issue in card.Issues)
         {

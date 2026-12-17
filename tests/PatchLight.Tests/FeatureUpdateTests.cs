@@ -149,7 +149,11 @@ public sealed class FeatureUpdateTests : IDisposable
         Assert.Equal("26H2", Assert.Single(result.ActiveHolds).Kb);
 
         time.Advance(TimeSpan.FromDays(15));
+        Assert.Empty((await service.CheckAsync(true, CancellationToken.None)).Released);
+
+        updates.Pending.Add(Upgrade() with { IsHidden = true });   // offered again after the pause ended
         Assert.Equal(ReleaseReason.Expired, Assert.Single((await service.CheckAsync(true, CancellationToken.None)).Released).Reason);
+        Assert.False(Assert.Single(updates.Pending).IsHidden);
     }
 
     [Fact]

@@ -33,11 +33,20 @@ public static class AlertPlanner
                 : L("Open PatchLight and press Resume. If the automatic check is on, it does this for you.")));
         }
 
+        // A monthly update that nothing will resume: the person may not know they're missing its security fixes.
+        // Remembered even while Windows doesn't list it, so each one is mentioned once.
+        var hiddenUpdates = result.Untracked.Where(u => u.IsOsUpdate && u.Kb is not null && !state.NotifiedHidden.Contains(u.UpdateId)).ToList();
+        foreach (var update in hiddenUpdates)
+            alerts.Add(new Alert(L("{0} is hidden and won't install", update.Kb),
+                L("Nothing resumes it on its own. Open PatchLight and press Resume if you want it.")));
+
         // Remember only what is true now, so a problem that goes away and comes back alerts again.
         var next = state with
         {
             NotifiedProblems = problems.Select(v => v.Update.UpdateId).ToList(),
             NotifiedFixed = fixedKbs,
+            NotifiedHidden = hiddenUpdates.Count == 0 ? state.NotifiedHidden
+                : state.NotifiedHidden.Concat(hiddenUpdates.Select(u => u.UpdateId)).TakeLast(50).ToList(),
         };
         return (alerts, next);
     }

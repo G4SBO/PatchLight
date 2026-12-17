@@ -17,7 +17,8 @@ public sealed record UpdateCard(
     bool CanResume,
     IReadOnlyList<KnownIssue> SetAside,
     string? PauseKey,
-    IReadOnlyList<NewsArticle> News)
+    IReadOnlyList<NewsArticle> News,
+    string? HiddenNote = null)
 {
     public static IReadOnlyList<UpdateCard> Build(CheckResult result)
     {
@@ -25,12 +26,15 @@ public sealed record UpdateCard(
         var holds = result.ActiveHolds.Select(h => (Hold: h, Ended: false))
             .Concat(result.Released.Select(r => (r.Hold, Ended: r.Reason == ReleaseReason.Expired)))
             .ToList();
-        // Paused updates can't hurt the PC, so they go last.
+        bool Untracked(UpdateVerdict v) => result.Untracked.Any(u => u.UpdateId == v.Update.UpdateId);
+        // Paused updates can't hurt the PC, so they go last. A monthly update that nothing will resume goes first:
+        // the PC is missing its security fixes.
         return result.Verdicts
-            .OrderBy(v => v.Update.IsHidden)
+            .OrderByDescending(v => v.Update.IsOsUpdate && Untracked(v))
+            .ThenBy(v => v.Update.IsHidden)
             .ThenByDescending(v => v.Light)
             .ThenBy(v => v.Update.Title, StringComparer.CurrentCultureIgnoreCase)
-            .Select(v => From(v, holds.FirstOrDefault(h => h.Hold.UpdateId == v.Update.UpdateId)))
+            .Select(v => From(v, holds.FirstOrDefault(h => h.Hold.UpdateId == v.Update.UpdateId), Untracked(v)))
             .ToList();
     }
 
@@ -41,7 +45,7 @@ public sealed record UpdateCard(
         _ => L("Problems"),
     };
 
-    private static UpdateCard From(UpdateVerdict verdict, (Hold Hold, bool Ended) match)
+    private static UpdateCard From(UpdateVerdict verdict, (Hold Hold, bool Ended) match, bool untracked)
     {
         var update = verdict.Update;
         var hold = match.Hold;
@@ -49,6 +53,7 @@ public sealed record UpdateCard(
             : hold is null ? L("Hidden in Windows Update")
             : match.Ended ? L("Pause ended, press Resume")
             : L("Paused until {0:MMM d}", hold.ExpiresOn.ToLocalTime());
+        var canRecover = untracked && update.PauseKey is not null;
         return new UpdateCard(
             update.UpdateId,
             update.Kb,
@@ -60,9 +65,10 @@ public sealed record UpdateCard(
             verdict.Fixes.Count,
             pausedText,
             CanPause: update.PauseKey is not null && !update.IsHidden && verdict.Light != Light.Green,
-            CanResume: update.IsHidden && hold is not null,
+            CanResume: update.IsHidden && (hold is not null || canRecover),
             SetAside: verdict.SetAside,
             PauseKey: update.PauseKey,
-            News: verdict.News);
+            News: verdict.News,
+            HiddenNote: canRecover ? L("Hidden, and nothing resumes it on its own. Press Resume to let Windows install it.") : null);
     }
 }

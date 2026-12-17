@@ -129,10 +129,11 @@ public sealed class PatchLightServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Check_quietly_drops_a_hold_when_windows_replaced_the_update()
+    public async Task Check_quietly_drops_a_hold_long_after_windows_replaced_the_update()
     {
         await HoldBadUpdate();
         _updates.Pending.Clear();
+        _time.Advance(TimeSpan.FromDays(14 + HoldPolicy.RememberDays));
 
         var result = await _service.CheckAsync(applyAutoRelease: true, CancellationToken.None);
 

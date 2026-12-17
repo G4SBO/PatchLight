@@ -81,6 +81,9 @@ public static class Render
                 console.MarkupLineInterpolated($"Paused: {hold.Kb} until {hold.ExpiresOn.ToLocalTime():MMM d}.");
         }
 
+        foreach (var update in result.Untracked.Where(u => u.PauseKey is not null))
+            console.MarkupLineInterpolated($"{update.PauseKey} is hidden and nothing resumes it on its own. To resume it: [bold]patchlight release {update.PauseKey}[/]");
+
         foreach (var released in result.Released)
         {
             if (released.Reason == ReleaseReason.Gone)
@@ -155,7 +158,7 @@ public static class Render
     {
         ReleaseReason.Fixed => "Microsoft fixed its known problems",
         ReleaseReason.Expired => "the pause time ended",
-        ReleaseReason.Gone => "Windows replaced it with a newer update",
+        ReleaseReason.Gone => "Windows no longer offers it",
         _ => "resumed by you",
     };
 }

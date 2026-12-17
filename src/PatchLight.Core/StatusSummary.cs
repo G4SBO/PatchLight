@@ -11,7 +11,8 @@ public static class StatusSummary
 
     // Paused updates with known problems: PatchLight (or the person) is holding them back right now.
     public static int ProtectedCount(CheckResult result) =>
-        result.Verdicts.Count(v => v.Update.IsHidden && v.Light == Light.Red);
+        result.Verdicts.Count(v => v.Update.IsHidden && v.Light == Light.Red
+            && !result.Untracked.Any(u => u.UpdateId == v.Update.UpdateId));
 
     public static string Headline(CheckResult result)
     {

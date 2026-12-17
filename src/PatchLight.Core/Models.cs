@@ -95,6 +95,10 @@ public sealed record CheckResult(
     IReadOnlyList<ReleasedHold> Released,
     bool ReleaseApplied,
     IssueSnapshot Data,
-    DateTimeOffset CheckedAt);
+    DateTimeOffset CheckedAt)
+{
+    // Updates hidden in Windows Update that PatchLight has no pause for, so nothing resumes them on its own.
+    public IReadOnlyList<PendingUpdate> Untracked { get; init; } = [];
+}
 
 public sealed record HistoryItem(InstalledUpdate Update, IReadOnlyList<KnownIssue> Issues);

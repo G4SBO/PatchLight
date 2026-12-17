@@ -127,11 +127,23 @@ public sealed class ProtectionTests : IDisposable
     }
 
     [Fact]
-    public async Task Let_through_is_forgotten_once_the_update_is_gone()
+    public async Task Let_through_is_remembered_while_windows_does_not_list_the_update()
     {
-        updates.Pending.Add(Update("KB890830", build: null));
-        var outcome = await Protect(AutoPause with { LetThrough = [new LetThrough("KB5127648", ["1"])] });
-        Assert.Empty(outcome.LetThrough);
+        issues.Issues.Add(Issue(IssueStatus.Confirmed));
+        var settings = AutoPause with { LetThrough = [new LetThrough("KB5127648", ["1"])] };
+        settings = settings with { LetThrough = (await Protect(settings)).LetThrough };
+
+        updates.Pending.Add(Update());
+        Assert.Empty((await Protect(settings)).Paused);
+    }
+
+    [Fact]
+    public async Task The_let_through_list_does_not_grow_forever()
+    {
+        var many = Enumerable.Range(0, 80).Select(i => new LetThrough($"KB{1000000 + i}", [])).ToList();
+        var outcome = await Protect(AutoPause with { LetThrough = many });
+        Assert.Equal(50, outcome.LetThrough.Count);
+        Assert.Equal("KB1000079", outcome.LetThrough[^1].Kb);
     }
 
     [Fact]
