@@ -122,7 +122,7 @@ internal static class French
         ["1 update has known problems. Pause it until Microsoft fixes it."] = "1 mise à jour a des problèmes connus. Suspendez-la jusqu'à ce que Microsoft les corrige.",
         ["{0} updates have known problems. Pause them until Microsoft fixes them."] = "{0} mises à jour ont des problèmes connus. Suspendez-les jusqu'à ce que Microsoft les corrige.",
         ["1 update has a known problem with a workaround or is brand new."] = "1 mise à jour a un problème connu avec solution de contournement ou est toute récente.",
-        ["{0} updates have a known problem with a workaround or are brand new."] = "{0} mises à jour ont un problème connu avec contournement ou sont toutes récentes.",
+        ["{0} updates have a known problem with a workaround or are brand new."] = "{0} mises à jour ont un problème connu avec solution de contournement ou sont toutes récentes.",
         ["No known problems with the updates waiting on this PC."] = "Aucun problème connu pour les mises à jour en attente sur ce PC.",
         ["1 update with known problems is paused until Microsoft fixes it."] = "1 mise à jour aux problèmes connus est suspendue jusqu'à ce que Microsoft les corrige.",
         ["{0} updates with known problems are paused until Microsoft fixes them."] = "{0} mises à jour aux problèmes connus sont suspendues jusqu'à ce que Microsoft les corrige.",
